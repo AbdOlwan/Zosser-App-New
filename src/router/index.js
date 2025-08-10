@@ -1,5 +1,3 @@
-// تحديث ملف router/index.js بعد حذف السلة
-
 import { createRouter, createWebHashHistory } from "vue-router";
 import Home from "@/views/Home.vue";
 import LoginRegister from "@/views/LoginRegister.vue";
