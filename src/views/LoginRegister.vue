@@ -2,7 +2,6 @@
   <div class="auth-container">
     <button class="back-home" @click="goHome">🏠</button>
 
-    <!-- Login Form -->
     <div v-show="activeForm === 'login'" class="form-page">
       <div class="auth-header">
         <div class="logo">زوسر</div>
@@ -17,10 +16,11 @@
           </div>
         </div>
 
-        <form @submit.prevent="handleLogin">
+        <form @submit.prevent="handleLogin" novalidate>
           <div class="form-group">
             <label class="form-label">رقم الموبايل</label>
             <input
+              ref="loginPhoneInput"
               type="tel"
               class="form-input"
               v-model="loginPhone"
@@ -36,11 +36,13 @@
             <label class="form-label">كلمة المرور</label>
             <div class="password-input-container">
               <input
+                ref="loginPasswordInput"
                 :type="showLoginPassword ? 'text' : 'password'"
                 class="form-input password-input"
                 v-model="loginPassword"
                 placeholder="••••••••"
                 :class="{ error: loginPasswordError }"
+                autocomplete="current-password"
               />
               <button
                 type="button"
@@ -88,7 +90,6 @@
       </div>
     </div>
 
-    <!-- Register Form -->
     <div v-show="activeForm === 'register'" class="form-page">
       <div class="auth-header">
         <div class="logo">زوسر</div>
@@ -100,10 +101,11 @@
           {{ registerSuccess }}
         </div>
 
-        <form @submit.prevent="handleRegister">
+        <form @submit.prevent="handleRegister" novalidate>
           <div class="form-group">
             <label class="form-label">الاسم كاملاً</label>
             <input
+              ref="registerNameInput"
               type="text"
               class="form-input"
               v-model="registerName"
@@ -118,6 +120,7 @@
           <div class="form-group">
             <label class="form-label">رقم الموبايل</label>
             <input
+              ref="registerPhoneInput"
               type="tel"
               class="form-input"
               v-model="registerPhone"
@@ -133,11 +136,13 @@
             <label class="form-label">كلمة المرور</label>
             <div class="password-input-container">
               <input
+                ref="registerPasswordInput"
                 :type="showRegisterPassword ? 'text' : 'password'"
                 class="form-input password-input"
                 v-model="registerPassword"
                 placeholder="••••••••"
                 :class="{ error: registerPasswordError }"
+                autocomplete="new-password"
               />
               <button
                 type="button"
@@ -157,11 +162,13 @@
             <label class="form-label">تأكيد كلمة المرور</label>
             <div class="password-input-container">
               <input
+                ref="registerConfirmPasswordInput"
                 :type="showRegisterConfirmPassword ? 'text' : 'password'"
                 class="form-input password-input"
                 v-model="registerConfirmPassword"
                 placeholder="••••••••"
                 :class="{ error: registerConfirmPasswordError }"
+                autocomplete="new-password"
               />
               <button
                 type="button"
@@ -208,13 +215,21 @@
 </template>
 
 <script>
-import { ref } from "vue";
+import { ref, nextTick } from "vue";
 import { useRouter } from "vue-router";
 
 export default {
   name: "LoginRegister",
   setup() {
     const router = useRouter();
+
+    // ###  الجزء الجديد 1: تعريف المراجع (Refs) للحقول  ###
+    const loginPhoneInput = ref(null);
+    const loginPasswordInput = ref(null);
+    const registerNameInput = ref(null);
+    const registerPhoneInput = ref(null);
+    const registerPasswordInput = ref(null);
+    const registerConfirmPasswordInput = ref(null);
 
     // States for login form
     const activeForm = ref("login");
@@ -225,7 +240,7 @@ export default {
     const loginPasswordError = ref("");
     const loginSuccess = ref("");
     const loginLoading = ref(false);
-    const showLoginPassword = ref(false); // جديد: لإظهار/إخفاء كلمة المرور في تسجيل الدخول
+    const showLoginPassword = ref(false);
 
     // States for register form
     const registerName = ref("");
@@ -239,8 +254,8 @@ export default {
     const registerConfirmPasswordError = ref("");
     const registerSuccess = ref("");
     const registerLoading = ref(false);
-    const showRegisterPassword = ref(false); // جديد: لإظهار/إخفاء كلمة المرور في التسجيل
-    const showRegisterConfirmPassword = ref(false); // جديد: لإظهار/إخفاء تأكيد كلمة المرور
+    const showRegisterPassword = ref(false);
+    const showRegisterConfirmPassword = ref(false);
 
     // API Configuration
     const API_BASE_URL = "https://elzook.runasp.net/api/v1/auth";
@@ -252,14 +267,28 @@ export default {
       refreshToken: null,
     });
 
-    // الدالة التي تقوم بالتوجيه بعد النجاح
     const redirectAfterAuth = () => {
       const redirectPath = router.currentRoute.value.query.redirect;
       if (redirectPath) {
-        router.push(redirectPath); // التوجه للمسار المحفوظ
+        router.push(redirectPath);
       } else {
-        router.push("/"); // التوجه للرئيسية كخيار افتراضي
+        router.push("/");
       }
+    };
+
+    // ### الجزء الجديد 2: دالة التمرير إلى أول خطأ ###
+    const scrollToFirstError = (errorChecks) => {
+      nextTick(() => {
+        for (const check of errorChecks) {
+          if (check.error.value) {
+            check.ref.value?.scrollIntoView({
+              behavior: "smooth",
+              block: "center",
+            });
+            break;
+          }
+        }
+      });
     };
 
     const saveUserData = (authData, rememberMe) => {
@@ -335,8 +364,6 @@ export default {
           registerSuccess.value = result.message || "تم إنشاء الحساب بنجاح!";
           return { success: true };
         } else {
-          // *** الجزء الجديد والمهم ***
-          // توزيع رسائل الأخطاء القادمة من الخادم على الحقول
           if (result.errors && result.errors.length > 0) {
             result.errors.forEach((error) => {
               const lowerCaseError = error.toLowerCase();
@@ -356,7 +383,6 @@ export default {
               ) {
                 registerPasswordError.value = error;
               } else {
-                // رسالة خطأ عامة في حال لم يتم تحديد الحقل
                 registerPhoneError.value = error;
               }
             });
@@ -393,21 +419,33 @@ export default {
         isValid = false;
       }
 
-      if (!isValid) return;
+      if (!isValid) {
+        // ### الجزء الجديد 3: استدعاء دالة التمرير عند وجود خطأ ###
+        scrollToFirstError([
+          { ref: loginPhoneInput, error: loginPhoneError },
+          { ref: loginPasswordInput, error: loginPasswordError },
+        ]);
+        return;
+      }
 
       loginLoading.value = true;
       const result = await loginUser();
       if (result.success) {
         setTimeout(redirectAfterAuth, 500);
+      } else {
+        // استدعاء دالة التمرير أيضاً عند وجود خطأ من الخادم
+        scrollToFirstError([
+          { ref: loginPhoneInput, error: loginPhoneError },
+          { ref: loginPasswordInput, error: loginPasswordError },
+        ]);
       }
       loginLoading.value = false;
     };
 
     const handleRegister = async () => {
-      clearErrors(); // لمسح الأخطاء القديمة
+      clearErrors();
       let isValid = true;
 
-      // 1. التحقق من الاسم الكامل
       if (!registerName.value) {
         registerNameError.value = "الاسم الكامل مطلوب";
         isValid = false;
@@ -416,7 +454,6 @@ export default {
         isValid = false;
       }
 
-      // 2. التحقق من رقم الموبايل (أكثر تفصيلاً)
       const phoneRegex = /^(010|011|012|015)[0-9]{8}$/;
       if (!registerPhone.value) {
         registerPhoneError.value = "رقم الموبايل مطلوب";
@@ -426,7 +463,6 @@ export default {
         isValid = false;
       }
 
-      // 3. التحقق من كلمة المرور
       if (!registerPassword.value) {
         registerPasswordError.value = "كلمة المرور مطلوبة";
         isValid = false;
@@ -436,18 +472,40 @@ export default {
         isValid = false;
       }
 
-      // 4. التحقق من تطابق كلمتي المرور
       if (registerPassword.value !== registerConfirmPassword.value) {
         registerConfirmPasswordError.value = "كلمتا المرور غير متطابقتين";
         isValid = false;
       }
 
-      if (!isValid) return; // إذا كانت البيانات غير صالحة، لا ترسل الطلب
+      if (!isValid) {
+        // ### الجزء الجديد 3: استدعاء دالة التمرير عند وجود خطأ ###
+        scrollToFirstError([
+          { ref: registerNameInput, error: registerNameError },
+          { ref: registerPhoneInput, error: registerPhoneError },
+          { ref: registerPasswordInput, error: registerPasswordError },
+          {
+            ref: registerConfirmPasswordInput,
+            error: registerConfirmPasswordError,
+          },
+        ]);
+        return;
+      }
 
       registerLoading.value = true;
       const result = await registerUser();
       if (result.success) {
         setTimeout(redirectAfterAuth, 500);
+      } else {
+        // استدعاء دالة التمرير أيضاً عند وجود خطأ من الخادم
+        scrollToFirstError([
+          { ref: registerNameInput, error: registerNameError },
+          { ref: registerPhoneInput, error: registerPhoneError },
+          { ref: registerPasswordInput, error: registerPasswordError },
+          {
+            ref: registerConfirmPasswordInput,
+            error: registerConfirmPasswordError,
+          },
+        ]);
       }
       registerLoading.value = false;
     };
@@ -466,12 +524,10 @@ export default {
     };
 
     const clearErrors = () => {
-      // مسح أخطاء تسجيل الدخول
       loginPhoneError.value = "";
       loginPasswordError.value = "";
       loginSuccess.value = "";
 
-      // مسح أخطاء التسجيل
       registerNameError.value = "";
       registerPhoneError.value = "";
       registerPasswordError.value = "";
@@ -489,7 +545,7 @@ export default {
       loginPasswordError,
       loginSuccess,
       loginLoading,
-      showLoginPassword, // جديد
+      showLoginPassword,
 
       registerName,
       registerPhone,
@@ -502,8 +558,16 @@ export default {
       registerConfirmPasswordError,
       registerSuccess,
       registerLoading,
-      showRegisterPassword, // جديد
-      showRegisterConfirmPassword, // جديد
+      showRegisterPassword,
+      showRegisterConfirmPassword,
+
+      // ### الجزء الجديد 4: إضافة المراجع إلى ما يتم إرجاعه ###
+      loginPhoneInput,
+      loginPasswordInput,
+      registerNameInput,
+      registerPhoneInput,
+      registerPasswordInput,
+      registerConfirmPasswordInput,
 
       // Methods
       switchForm,
@@ -517,6 +581,7 @@ export default {
 </script>
 
 <style scoped>
+/* لا حاجة لتغيير أي شيء في الأنماط، فهي كما هي */
 * {
   box-sizing: border-box;
   margin: 0;
@@ -530,7 +595,8 @@ body {
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 2rem 1rem;
+  padding: 1rem;
+  margin: 0;
 }
 
 .auth-container {
@@ -542,6 +608,7 @@ body {
   max-width: 450px;
   position: relative;
   left: 35%;
+  margin: 0 auto;
 }
 
 .auth-header {
@@ -621,13 +688,12 @@ body {
   background: #f8f9fa;
 }
 
-/* تنسيق خاص لحقول كلمة المرور */
 .password-input-container {
   position: relative;
 }
 
 .password-input {
-  padding-left: 4rem; /* مساحة لزر العين */
+  padding-left: 4rem;
 }
 
 .password-toggle {
@@ -856,11 +922,20 @@ body {
   transform: scale(1.1);
 }
 
+@media (max-width: 768px) {
+  .auth-container {
+    left: 0;
+    margin: 1rem auto;
+    max-width: 95%;
+  }
+}
+
 @media (max-width: 576px) {
   .auth-container {
-    margin: 1rem;
+    margin: 1rem auto;
     border-radius: 20px;
     left: 0;
+    max-width: 95%;
   }
 
   .auth-header {
