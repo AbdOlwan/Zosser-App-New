@@ -49,8 +49,12 @@
                 class="password-toggle"
                 @click="showLoginPassword = !showLoginPassword"
               >
-                <span v-if="showLoginPassword">👁️</span>
-                <span v-else>👁️‍🗨️</span>
+                <img
+                  v-if="showLoginPassword"
+                  src="@/assets/icons/eye-open.svg"
+                  alt="إخفاء"
+                />
+                <img v-else src="@/assets/icons/eye-closed.svg" alt="إظهار" />
               </button>
             </div>
             <div v-if="loginPasswordError" class="error-message">
@@ -364,6 +368,7 @@ export default {
           registerSuccess.value = result.message || "تم إنشاء الحساب بنجاح!";
           return { success: true };
         } else {
+          // *** الجزء الجديد والمهم ***
           if (result.errors && result.errors.length > 0) {
             result.errors.forEach((error) => {
               const lowerCaseError = error.toLowerCase();
@@ -377,17 +382,18 @@ export default {
                 lowerCaseError.includes("اسم")
               ) {
                 registerNameError.value = error;
-              } else if (
-                lowerCaseError.includes("password") ||
-                lowerCaseError.includes("مرور")
-              ) {
+              }
+              // تعديل الشرط ليشمل كلمة "password" أو "passwords"
+              else if (lowerCaseError.includes("pass")) {
                 registerPasswordError.value = error;
               } else {
-                registerPhoneError.value = error;
+                // حالة افتراضية أفضل: وضع الخطأ العام تحت حقل كلمة المرور
+                registerPasswordError.value = error;
               }
             });
           } else {
-            registerPhoneError.value = result.message || "فشل إنشاء الحساب";
+            // إذا لم يكن هناك مصفوفة أخطاء، ضع الرسالة العامة تحت حقل كلمة المرور
+            registerPasswordError.value = result.message || "فشل إنشاء الحساب";
           }
           return { success: false };
         }
@@ -607,7 +613,6 @@ body {
   width: 100%;
   max-width: 450px;
   position: relative;
-  left: 35%;
   margin: 0 auto;
 }
 
@@ -724,6 +729,12 @@ body {
 .password-toggle:focus {
   outline: none;
   background: rgba(173, 142, 53, 0.15);
+}
+
+.password-toggle img {
+  width: 100%; /* اجعل الأيقونة تملأ الزر */
+  height: auto;
+  display: block;
 }
 
 .form-input:focus {
