@@ -1,4 +1,4 @@
-# my-app
+# zosser-app
 
 ## Project setup
 ```
