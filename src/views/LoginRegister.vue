@@ -153,8 +153,12 @@
                 class="password-toggle"
                 @click="showRegisterPassword = !showRegisterPassword"
               >
-                <span v-if="showRegisterPassword">👁️</span>
-                <span v-else>👁️‍🗨️</span>
+                <img
+                  v-if="showRegisterPassword"
+                  src="@/assets/icons/eye-open.svg"
+                  alt="إخفاء"
+                />
+                <img v-else src="@/assets/icons/eye-closed.svg" alt="إظهار" />
               </button>
             </div>
             <div v-if="registerPasswordError" class="error-message">
@@ -181,8 +185,12 @@
                   showRegisterConfirmPassword = !showRegisterConfirmPassword
                 "
               >
-                <span v-if="showRegisterConfirmPassword">👁️</span>
-                <span v-else>👁️‍🗨️</span>
+                <img
+                  v-if="showRegisterConfirmPassword"
+                  src="@/assets/icons/eye-open.svg"
+                  alt="إخفاء"
+                />
+                <img v-else src="@/assets/icons/eye-closed.svg" alt="إظهار" />
               </button>
             </div>
             <div v-if="registerConfirmPasswordError" class="error-message">
@@ -219,6 +227,7 @@
 </template>
 
 <script>
+// No changes needed in the script logic
 import { ref, nextTick } from "vue";
 import { useRouter } from "vue-router";
 
@@ -587,7 +596,7 @@ export default {
 </script>
 
 <style scoped>
-/* لا حاجة لتغيير أي شيء في الأنماط، فهي كما هي */
+/* ### بداية التعديلات على التصميم ### */
 * {
   box-sizing: border-box;
   margin: 0;
@@ -607,11 +616,11 @@ body {
 
 .auth-container {
   background: white;
-  border-radius: 25px;
-  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.1);
+  border-radius: 20px; /* تقليل استدارة الحواف */
+  box-shadow: 0 15px 50px rgba(0, 0, 0, 0.1); /* تعديل الظل */
   overflow: hidden;
   width: 100%;
-  max-width: 450px;
+  max-width: 420px; /* تقليل العرض الأقصى قليلاً */
   position: relative;
   margin: 0 auto;
 }
@@ -620,7 +629,7 @@ body {
   background: linear-gradient(135deg, #ad8e35 0%, #d4af37 100%);
   color: white;
   text-align: center;
-  padding: 3rem 2rem 2rem;
+  padding: 2.5rem 1.75rem; /* تقليل الحشو */
   position: relative;
   overflow: hidden;
 }
@@ -651,7 +660,7 @@ body {
 }
 
 .logo {
-  font-size: 2.5rem;
+  font-size: 2.2rem; /* تقليل حجم الخط */
   font-weight: 700;
   margin-bottom: 0.5rem;
   position: relative;
@@ -659,18 +668,18 @@ body {
 }
 
 .subtitle {
-  font-size: 1.1rem;
+  font-size: 1rem; /* تقليل حجم الخط */
   opacity: 0.9;
   position: relative;
   z-index: 2;
 }
 
 .auth-body {
-  padding: 2.5rem 2rem;
+  padding: 2.25rem 1.75rem; /* تقليل الحشو */
 }
 
 .form-group {
-  margin-bottom: 1.5rem;
+  margin-bottom: 1.25rem; /* تقليل الهامش السفلي */
   position: relative;
 }
 
@@ -679,14 +688,14 @@ body {
   margin-bottom: 0.5rem;
   font-weight: 600;
   color: #333;
-  font-size: 0.95rem;
+  font-size: 0.9rem; /* تعديل حجم الخط */
 }
 
 .form-input {
   width: 100%;
-  padding: 1rem 1.5rem;
+  padding: 0.8rem 1.2rem; /* تقليل الحشو الداخلي */
   border: 2px solid #e9ecef;
-  border-radius: 15px;
+  border-radius: 10px; /* تقليل استدارة الحواف */
   font-size: 1rem;
   font-family: inherit;
   transition: all 0.3s ease;
@@ -698,18 +707,17 @@ body {
 }
 
 .password-input {
-  padding-left: 4rem;
+  padding-left: 3.5rem; /* تعديل الحشو ليتناسب مع الأيقونة */
 }
 
 .password-toggle {
   position: absolute;
-  left: 1rem;
+  left: 0.5rem; /* تقريب الأيقونة من الحافة */
   top: 50%;
   transform: translateY(-50%);
   background: none;
   border: none;
   cursor: pointer;
-  font-size: 1.2rem;
   color: #666;
   padding: 0.5rem;
   border-radius: 50%;
@@ -717,8 +725,8 @@ body {
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 2.5rem;
-  height: 2.5rem;
+  width: 2.25rem; /* حجم مناسب للأيقونة */
+  height: 2.25rem;
 }
 
 .password-toggle:hover {
@@ -732,7 +740,7 @@ body {
 }
 
 .password-toggle img {
-  width: 100%; /* اجعل الأيقونة تملأ الزر */
+  width: 1.25rem; /* حجم ثابت للأيقونة */
   height: auto;
   display: block;
 }
@@ -762,7 +770,7 @@ body {
   background: #d4edda;
   color: #155724;
   padding: 1rem;
-  border-radius: 10px;
+  border-radius: 8px; /* تناسق مع باقي العناصر */
   margin-bottom: 1rem;
   border: 1px solid #c3e6cb;
   display: block;
@@ -790,7 +798,7 @@ body {
   display: flex;
   align-items: center;
   gap: 0.75rem;
-  margin: 1.5rem 0;
+  margin: 1.25rem 0; /* تقليل الهامش */
 }
 
 .checkbox {
@@ -827,11 +835,11 @@ body {
 
 .submit-btn {
   width: 100%;
-  padding: 1.25rem;
+  padding: 1rem; /* تقليل الحشو */
   background: linear-gradient(45deg, #ad8e35, #d4af37);
   color: white;
   border: none;
-  border-radius: 15px;
+  border-radius: 10px; /* تقليل استدارة الحواف */
   font-size: 1.1rem;
   font-weight: 700;
   font-family: inherit;
@@ -877,7 +885,7 @@ body {
 
 .forgot-password {
   text-align: center;
-  margin-top: 1.5rem;
+  margin-top: 1.25rem; /* تقليل الهامش */
 }
 
 .forgot-password a {
@@ -894,8 +902,8 @@ body {
 
 .switch-form {
   text-align: center;
-  margin-top: 2rem;
-  padding-top: 2rem;
+  margin-top: 1.5rem; /* تقليل الهامش */
+  padding-top: 1.5rem; /* تقليل الحشو */
   border-top: 1px solid #eee;
 }
 
@@ -933,51 +941,22 @@ body {
   transform: scale(1.1);
 }
 
-@media (max-width: 768px) {
+@media (max-width: 480px) {
+  /* تعديل إضافي للشاشات الصغيرة جداً */
   .auth-container {
-    left: 0;
-    margin: 1rem auto;
-    max-width: 95%;
+    margin: 0.5rem auto;
+    max-width: 100%;
+    border-radius: 0;
+    min-height: 100vh;
   }
-}
-
-@media (max-width: 576px) {
-  .auth-container {
-    margin: 1rem auto;
-    border-radius: 20px;
-    left: 0;
-    max-width: 95%;
-  }
-
-  .auth-header {
-    padding: 2rem 1.5rem 1.5rem;
-  }
-
-  .logo {
-    font-size: 2rem;
-  }
-
   .auth-body {
-    padding: 2rem 1.5rem;
+    padding: 2rem 1.25rem;
   }
-
-  .form-input {
-    padding: 0.8rem 1.2rem;
-  }
-
-  .password-input {
-    padding-left: 3.5rem;
-  }
-
-  .password-toggle {
-    left: 0.5rem;
-    width: 2rem;
-    height: 2rem;
-    font-size: 1rem;
-  }
-
-  .submit-btn {
-    padding: 1rem;
+  .back-home {
+    top: 0.75rem;
+    right: 0.75rem;
   }
 }
+
+/* ### نهاية التعديلات على التصميم ### */
 </style>

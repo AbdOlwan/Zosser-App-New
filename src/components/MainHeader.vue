@@ -1,4 +1,3 @@
-<!-- تحديث MainHeader.vue لإضافة رابط الطلبات -->
 <template>
   <header>
     <div class="logo-nav-container">
@@ -18,20 +17,20 @@
     </div>
 
     <div class="header-actions">
-      <!-- رابط المحفظة -->
-      <div class="action-btn" @click="goToWallet" v-if="userName">
+      <div
+        class="action-btn wallet-container"
+        @click="goToWallet"
+        v-if="userName"
+      >
         <div class="icon-wrapper">💰</div>
+        <span v-if="walletBalance > 0" class="wallet-balance">{{
+          formatCurrency(walletBalance)
+        }}</span>
       </div>
 
-      <!-- رابط الطلبات الجديد -->
       <div class="action-btn" @click="goToOrders" v-if="userName">
         <div class="icon-wrapper">📦</div>
       </div>
-      <!-- 
-      <div class="action-btn">
-        <span class="cart-badge"></span>
-        <div class="icon-wrapper">🛒</div>
-      </div> -->
       <div class="user-menu-container">
         <div class="action-btn" @click="toggleUserMenu">
           <span v-if="truncatedUserName">{{ truncatedUserName }}</span>
@@ -76,6 +75,8 @@ export default {
       searchTimeout: null,
       userName: "",
       showUserMenu: false,
+      walletBalance: null, // تمت إضافة هذا المتغير لتخزين الرصيد
+      API_BASE_URL: "https://elzook.runasp.net/api/v1", // تعريف رابط الـ API
     };
   },
   computed: {
@@ -105,6 +106,7 @@ export default {
     },
     logout() {
       this.userName = "";
+      this.walletBalance = null; // إعادة تعيين الرصيد عند الخروج
       this.showUserMenu = false;
       localStorage.removeItem("userData");
       window.dispatchEvent(new CustomEvent("userStateChanged"));
@@ -118,7 +120,45 @@ export default {
       const userData = this.loadUserData();
       if (userData && userData.currentUser) {
         this.userName = userData.currentUser.fullName;
+        this.fetchWalletBalance(); // جلب الرصيد عند تحديث بيانات المستخدم
+      } else {
+        this.userName = "";
+        this.walletBalance = null; // مسح الرصيد إذا لم يكن هناك مستخدم
       }
+    },
+    async fetchWalletBalance() {
+      const userData = this.loadUserData();
+      if (!userData || !userData.currentUser || !userData.authToken) {
+        this.walletBalance = null;
+        return;
+      }
+      try {
+        const response = await fetch(
+          `${this.API_BASE_URL}/wallets/${userData.currentUser.customerId}`,
+          {
+            headers: {
+              Authorization: `Bearer ${userData.authToken}`,
+            },
+          }
+        );
+        const result = await response.json();
+        if (result.isSuccess) {
+          this.walletBalance = result.data.balance;
+        } else {
+          this.walletBalance = null;
+        }
+      } catch (error) {
+        console.error("Error fetching wallet balance:", error);
+        this.walletBalance = null;
+      }
+    },
+    formatCurrency(value) {
+      if (typeof value !== "number") return "";
+      // تنسيق الرقم مع فاصل للآلاف وإضافة "جنيه"
+      return value.toLocaleString("ar-EG", {
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2,
+      });
     },
     handleSearchInput() {
       clearTimeout(this.searchTimeout);
@@ -239,7 +279,23 @@ header {
   color: white;
   transform: scale(1.1);
 }
+/* ---- بداية التعديلات الجديدة ---- */
+.wallet-container {
+  border-radius: 30px; /* يجعل الحاوية بيضاوية لتناسب المحتوى */
+  padding: 0.6rem 0.8rem; /* تعديل الحشو */
+}
+.wallet-container:hover .wallet-balance {
+  color: white; /* تغيير لون النص عند الـ hover */
+}
 
+.wallet-balance {
+  font-size: 1rem; /* حجم خط واضح */
+  font-weight: bold; /* خط عريض */
+  color: #27ae60; /* لون أخضر جذاب */
+  margin-right: 0.4rem; /* مسافة بين الأيقونة والرصيد */
+  transition: color 0.3s ease;
+}
+/* ---- نهاية التعديلات الجديدة ---- */
 .icon-wrapper {
   font-size: 1.4rem;
 }
@@ -316,6 +372,15 @@ header {
   .action-btn {
     padding: 0.6rem;
     gap: 0.3rem;
+  }
+
+  .wallet-container {
+    padding: 0.6rem;
+  }
+
+  .wallet-balance {
+    font-size: 0.85rem;
+    margin-right: 0.2rem;
   }
 
   .action-btn span {
