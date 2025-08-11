@@ -104,7 +104,7 @@ main {
 
 @media (max-width: 768px) {
   main {
-    padding-top: 140px;
+    padding-top: 10px;
   }
 }
 </style>
