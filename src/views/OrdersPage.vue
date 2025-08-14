@@ -296,6 +296,7 @@
 </template>
 
 <script>
+import { apiFetch } from "@/service/api.js";
 export default {
   name: "OrdersPage",
   data() {
@@ -384,67 +385,30 @@ export default {
     async loadOrders() {
       this.isLoading = true;
       this.error = null;
-
       try {
-        const userData = JSON.parse(
-          localStorage.getItem("userData") ||
-            sessionStorage.getItem("userData") ||
-            "{}"
-        );
-
-        if (!userData.currentUser) {
-          throw new Error("لا يوجد مستخدم مسجل دخول");
-        }
-
-        const customerId =
-          userData.currentUser.customerId ||
-          userData.currentUser.id ||
-          userData.currentUser.userId;
-
+        const customerId = this.currentUser?.customerId;
         if (!customerId) {
-          throw new Error("معرف العميل غير متوفر");
+          throw new Error("معرف العميل غير متوفر، يرجى تسجيل الدخول.");
         }
 
-        if (!userData.authToken) {
-          throw new Error("رمز المصادقة غير متوفر");
-        }
+        const result = await apiFetch(`/orders/customer/${customerId}`);
 
-        const response = await fetch(
-          `${this.API_BASE_URL}/orders/customer/${customerId}`,
-          {
-            headers: {
-              Authorization: `Bearer ${userData.authToken}`,
-              "Content-Type": "application/json",
-            },
-          }
-        );
-
-        if (!response.ok) {
-          if (response.status === 401) {
-            this.$router.push("/login?redirect=" + this.$route.path);
-            return;
-          } else if (response.status === 404) {
-            this.orders = [];
-            return;
-          } else {
-            throw new Error(`خطأ في الخادم: ${response.status}`);
-          }
-        }
-
-        const result = await response.json();
         if (result.isSuccess) {
           this.orders = result.data || [];
+          if (this.orders.length === 0) {
+            // إذا كانت البيانات فارغة ولكن الطلب نجح، فهذا يعني عدم وجود طلبات
+            // لا تفعل شيئًا، الحالة الفارغة ستظهر
+          }
         } else {
+          // المعالج المركزي سيتعامل مع أخطاء المصادقة، هذا لأخطاء أخرى
           throw new Error(result.message || "حدث خطأ غير متوقع");
         }
       } catch (error) {
-        console.error("Error loading orders:", error);
-        this.error = error.message;
-
-        if (error.message.includes("مستخدم") || error.message.includes("رمز")) {
-          setTimeout(() => {
-            this.$router.push("/login?redirect=" + this.$route.path);
-          }, 2000);
+        // لا تعرض رسالة الخطأ إذا كان السبب هو "Unauthorized" لأنه تم التوجيه بالفعل
+        if (error.message !== "Unauthorized") {
+          console.error("Error loading orders:", error);
+          this.error = error.message;
+          this.orders = []; // تأكد من تفريغ الطلبات عند حدوث خطأ
         }
       } finally {
         this.isLoading = false;

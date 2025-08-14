@@ -128,6 +128,7 @@
 </template>
 
 <script>
+import { apiFetch } from "@/service/api.js";
 export default {
   name: "WalletPage",
   data() {
@@ -167,23 +168,18 @@ export default {
       if (!this.currentUser) return;
       this.isLoading = true;
       try {
-        const userData = JSON.parse(localStorage.getItem("userData"));
-        const response = await fetch(
-          `${this.API_BASE_URL}/wallets/${this.currentUser.customerId}`,
-          {
-            headers: {
-              Authorization: `Bearer ${userData.authToken}`,
-            },
-          }
+        const result = await apiFetch(
+          `/wallets/${this.currentUser.customerId}`
         );
-        const result = await response.json();
         if (result.isSuccess) {
           this.walletData = result.data;
         } else {
           console.error("Failed to fetch wallet data:", result.message);
         }
       } catch (error) {
-        console.error("Error fetching wallet data:", error);
+        if (error.message !== "Unauthorized") {
+          console.error("Error fetching wallet data:", error);
+        }
       } finally {
         this.isLoading = false;
       }
