@@ -1,465 +1,460 @@
 <template>
-  <div class="profile-page">
+  <v-container fluid class="profile-page pa-2 pa-sm-4">
     <!-- Loading State -->
-    <div v-if="isLoading" class="loading-container">
-      <div class="loading-spinner">
-        <div class="spinner"></div>
-      </div>
-      <p class="loading-text">جاري تحميل بيانات الملف الشخصي...</p>
-    </div>
+    <v-row
+      v-if="isLoading"
+      justify="center"
+      align="center"
+      style="min-height: 60vh"
+    >
+      <v-col cols="12" class="text-center">
+        <v-progress-circular
+          :size="60"
+          :width="6"
+          color="accent"
+          indeterminate
+          class="mb-4"
+        ></v-progress-circular>
+        <v-card-text class="text-h6">
+          جاري تحميل بيانات الملف الشخصي...
+        </v-card-text>
+      </v-col>
+    </v-row>
 
     <!-- Error State -->
-    <div v-else-if="error" class="error-container">
-      <div class="error-card">
-        <div class="error-icon">❌</div>
-        <h3>حدث خطأ في تحميل البيانات</h3>
-        <p>{{ error }}</p>
-        <button class="retry-btn" @click="loadInitialData">
-          <span class="btn-icon">🔄</span>
-          إعادة المحاولة
-        </button>
-      </div>
-    </div>
-
-    <!-- Main Content -->
-    <div v-else class="profile-container">
-      <!-- Profile Header -->
-      <div class="page-header">
-        <div class="profile-avatar">
-          <div class="avatar-circle">
-            <span class="avatar-text">{{
-              getInitials(userProfile.fullName)
-            }}</span>
-          </div>
-          <div class="avatar-status">
-            <span class="status-dot active"></span>
-            نشط
-          </div>
-        </div>
-        <div class="profile-info">
-          <h1 class="profile-name">{{ userProfile.fullName }}</h1>
-          <p class="profile-email">{{ userProfile.email }}</p>
-          <div class="profile-stats">
-            <div class="stat-item">
-              <span class="stat-icon">🛍️</span>
-              <span class="stat-value">{{ userStats.totalOrders }}</span>
-              <span class="stat-label">طلب</span>
-            </div>
-            <!-- <div class="stat-item">
-              المصروفات
-              <span class="stat-icon">💰</span>
-              <span class="stat-value">{{
-                formatPrice(userStats.totalSpent)
-              }}</span>
-              <span class="stat-label">جنيه</span>
-            </div> -->
-            <div class="stat-item">
-              <span class="stat-icon">🎁</span>
-              <span class="stat-value">{{
-                formatPrice(userStats.totalCashback)
-              }}</span>
-              <span class="stat-label">كاش باك</span>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <!-- Profile Sections -->
-      <div class="profile-sections">
-        <!-- Personal Information Section -->
-        <div class="profile-section personal-info">
-          <div class="section-header">
-            <h2 class="section-title">
-              <span class="title-icon">👤</span>
-              المعلومات الشخصية
-            </h2>
-            <div class="action-buttons">
-              <button
-                v-if="!editMode.personal"
-                class="btn-edit"
-                @click="enterEditMode('personal')"
-              >
-                <span class="btn-icon">✏️</span>
-                تعديل
-              </button>
-              <template v-else>
-                <button class="btn-save" @click="saveChanges('personal')">
-                  <span class="btn-icon">💾</span>
-                  حفظ
-                </button>
-                <button class="btn-cancel" @click="cancelEdit('personal')">
-                  <span class="btn-icon">❌</span>
-                  إلغاء
-                </button>
-              </template>
-            </div>
-          </div>
-
-          <div class="section-content">
-            <div class="info-grid">
-              <div class="info-item">
-                <label class="info-label">الاسم الكامل</label>
-                <input
-                  v-if="editMode.personal"
-                  v-model="editedProfile.fullName"
-                  type="text"
-                  class="info-input"
-                  placeholder="أدخل الاسم الكامل"
-                />
-                <div v-else class="info-value">{{ userProfile.fullName }}</div>
-              </div>
-
-              <div class="info-item">
-                <label class="info-label">البريد الإلكتروني</label>
-                <input
-                  v-if="editMode.personal"
-                  v-model="editedProfile.email"
-                  type="email"
-                  class="info-input"
-                  placeholder="أدخل البريد الإلكتروني"
-                />
-                <div v-else class="info-value">{{ userProfile.email }}</div>
-              </div>
-
-              <div class="info-item">
-                <label class="info-label">رقم الهاتف</label>
-                <div class="info-value readonly">
-                  {{ userProfile.phoneNumber }}
-                </div>
-              </div>
-
-              <div class="info-item">
-                <label class="info-label">تاريخ الميلاد</label>
-                <input
-                  v-if="editMode.personal"
-                  v-model="editedProfile.dateOfBirth"
-                  type="date"
-                  class="info-input"
-                />
-                <div v-else class="info-value">
-                  {{
-                    userProfile.dateOfBirth
-                      ? formatDate(userProfile.dateOfBirth, "YYYY-MM-DD")
-                      : "لم يتم إدخاله"
-                  }}
-                </div>
-              </div>
-
-              <div class="info-item">
-                <label class="info-label">الجنس</label>
-                <select
-                  v-if="editMode.personal"
-                  v-model="editedProfile.gender"
-                  class="info-input"
-                >
-                  <option value="" disabled>اختر الجنس</option>
-                  <option value="Male">ذكر</option>
-                  <option value="Female">أنثى</option>
-                </select>
-                <div v-else class="info-value">
-                  {{ getGenderText(userProfile.gender) }}
-                </div>
-              </div>
-
-              <div class="info-item">
-                <label class="info-label">تاريخ التسجيل</label>
-                <div class="info-value readonly">
-                  {{ formatDate(userProfile.registrationDate) }}
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <!-- Addresses Section -->
-        <!-- <div class="profile-section addresses-section">
-          <div class="section-header">
-            <h2 class="section-title">
-              <span class="title-icon">🏠</span>
-              العناوين المسجلة
-            </h2>
-            <div class="action-buttons">
-              <button class="btn-add" @click="openAddressModal()">
-                <span class="btn-icon">➕</span>
-                إضافة عنوان جديد
-              </button>
-            </div>
-          </div>
-
-          <div class="section-content">
-            <div v-if="!addresses || !addresses.length" class="empty-state">
-              <div class="empty-icon">🏠</div>
-              <p>لم تقم بإضافة أي عناوين بعد</p>
-              <button class="btn-add-first" @click="openAddressModal()">
-                إضافة أول عنوان
-              </button>
-            </div>
-
-            <div v-else class="addresses-grid">
-              <div
-                v-for="address in sortedAddresses"
-                :key="address.id"
-                class="address-card"
-                :class="{ 'is-primary': address.isPrimary }"
-              >
-                <div class="address-header">
-                  <div class="address-title">
-                    <h4>{{ address.addressLine1 }}</h4>
-                    <span v-if="address.isPrimary" class="primary-badge"
-                      >العنوان الرئيسي</span
-                    >
-                  </div>
-                  <div class="address-actions">
-                    <button
-                      v-if="!address.isPrimary"
-                      class="action-btn set-primary"
-                      @click="setAsPrimary(address.id)"
-                      title="جعله العنوان الرئيسي"
-                    >
-                      ⭐
-                    </button>
-                    <button
-                      class="action-btn edit"
-                      @click="openAddressModal(address)"
-                      title="تعديل العنوان"
-                    >
-                      ✏️
-                    </button>
-                    <button
-                      class="action-btn delete"
-                      @click="deleteAddress(address.id)"
-                      :disabled="address.isPrimary && addresses.length === 1"
-                      title="حذف العنوان"
-                    >
-                      🗑️
-                    </button>
-                  </div>
-                </div>
-
-                <div class="address-details">
-                  <p v-if="address.addressLine2" class="address-line2">
-                    {{ address.addressLine2 }}
-                  </p>
-                  <p class="address-location">
-                    {{ address.city }}, {{ address.state }},
-                    {{ address.country }}
-                  </p>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div> -->
-
-        <!-- Password Change Section -->
-        <div class="profile-section password-section">
-          <div class="section-header">
-            <h2 class="section-title">
-              <span class="title-icon">🔒</span>
-              تغيير كلمة المرور
-            </h2>
-            <div class="action-buttons">
-              <button class="btn-edit" @click="togglePasswordEditMode">
-                <span class="btn-icon">{{
-                  editMode.password ? "❌" : "🔑"
-                }}</span>
-                {{ editMode.password ? "إلغاء" : "تغيير كلمة المرور" }}
-              </button>
-            </div>
-          </div>
-
-          <div v-if="editMode.password" class="section-content">
-            <div class="password-form">
-              <div class="form-row">
-                <div class="form-group">
-                  <label class="form-label">كلمة المرور الحالية</label>
-                  <input
-                    v-model="passwordForm.currentPassword"
-                    type="password"
-                    class="form-input"
-                    placeholder="أدخل كلمة المرور الحالية"
-                  />
-                </div>
-              </div>
-
-              <div class="form-row">
-                <div class="form-group">
-                  <label class="form-label">كلمة المرور الجديدة</label>
-                  <input
-                    v-model="passwordForm.newPassword"
-                    type="password"
-                    class="form-input"
-                    placeholder="أدخل كلمة المرور الجديدة"
-                  />
-                </div>
-                <div class="form-group">
-                  <label class="form-label">تأكيد كلمة المرور</label>
-                  <input
-                    v-model="passwordForm.confirmNewPassword"
-                    type="password"
-                    class="form-input"
-                    placeholder="أكد كلمة المرور الجديدة"
-                  />
-                </div>
-              </div>
-
-              <div class="form-actions">
-                <button
-                  class="btn-submit-password"
-                  @click="changePassword"
-                  :disabled="!isPasswordFormValid || isChangingPassword"
-                >
-                  <span class="btn-icon">🔒</span>
-                  {{ isChangingPassword ? "جاري التغيير..." : "تأكيد التغيير" }}
-                </button>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <!-- Account Settings Section -->
-        <div class="profile-section settings-section">
-          <div class="section-header">
-            <h2 class="section-title">
-              <span class="title-icon">⚙️</span>
-              إعدادات الحساب
-            </h2>
-          </div>
-
-          <div class="section-content">
-            <div class="settings-list">
-              <div class="setting-item">
-                <div class="setting-info">
-                  <div class="setting-title">حالة الحساب</div>
-                  <div class="setting-description">حالة نشاط حسابك الحالية</div>
-                </div>
-                <span
-                  :class="[
-                    'status-badge',
-                    userProfile.isActive ? 'active' : 'inactive',
-                  ]"
-                >
-                  {{ userProfile.isActive ? "نشط" : "غير نشط" }}
-                </span>
-              </div>
-
-              <!-- <div class="setting-item">
-                <div class="setting-info">
-                  <div class="setting-title">رقم العميل</div>
-                  <div class="setting-description">الرقم التعريفي الخاص بك</div>
-                </div>
-                <div class="setting-value">#{{ userProfile.id }}</div>
-              </div> -->
-            </div>
-          </div>
-        </div>
-      </div>
-    </div>
-
-    <!-- Address Modal -->
-    <!-- <div
-      v-if="isAddressModalVisible"
-      class="modal-overlay"
-      @click="closeAddressModal"
+    <v-row
+      v-else-if="error"
+      justify="center"
+      align="center"
+      style="min-height: 60vh"
     >
-      <div class="modal-content" @click.stop>
-        <h3 class="modal-title">
-          {{ isAddressEditMode ? "تعديل العنوان" : "إضافة عنوان جديد" }}
-        </h3>
-
-        <div class="modal-form">
-          <div class="form-row">
-            <div class="form-group">
-              <label class="form-label">العنوان الأول *</label>
-              <input
-                v-model="editedAddress.addressLine1"
-                type="text"
-                class="form-input"
-                placeholder="أدخل العنوان الأول"
-              />
-            </div>
-          </div>
-
-          <div class="form-row">
-            <div class="form-group">
-              <label class="form-label">العنوان الثاني</label>
-              <input
-                v-model="editedAddress.addressLine2"
-                type="text"
-                class="form-input"
-                placeholder="أدخل العنوان الثاني (اختياري)"
-              />
-            </div>
-          </div>
-
-          <div class="form-row">
-            <div class="form-group">
-              <label class="form-label">المدينة *</label>
-              <input
-                v-model="editedAddress.city"
-                type="text"
-                class="form-input"
-                placeholder="أدخل المدينة"
-              />
-            </div>
-            <div class="form-group">
-              <label class="form-label">المحافظة *</label>
-              <input
-                v-model="editedAddress.state"
-                type="text"
-                class="form-input"
-                placeholder="أدخل المحافظة"
-              />
-            </div>
-          </div>
-
-          <div class="form-row">
-            <div class="form-group">
-              <label class="form-label">الدولة *</label>
-              <input
-                v-model="editedAddress.country"
-                type="text"
-                class="form-input"
-                placeholder="أدخل الدولة"
-              />
-            </div>
-          </div>
-
-          <div
-            v-if="!isAddressEditMode || !editedAddress.isPrimary"
-            class="form-row"
+      <v-col cols="12" md="6">
+        <v-alert type="error" prominent variant="elevated" class="text-center">
+          <template v-slot:prepend>
+            <v-icon size="large">mdi-alert-circle</v-icon>
+          </template>
+          <v-card-title class="text-h6 mb-2">
+            حدث خطأ في تحميل البيانات
+          </v-card-title>
+          <v-card-text class="mb-4">
+            {{ error }}
+          </v-card-text>
+          <v-btn
+            color="error"
+            variant="elevated"
+            @click="loadInitialData"
+            prepend-icon="mdi-refresh"
           >
-            <div class="form-group checkbox-group">
-              <label class="checkbox-label">
-                <input
-                  v-model="editedAddress.isPrimary"
-                  type="checkbox"
-                  class="form-checkbox"
-                />
-                <span class="checkbox-text">جعل هذا العنوان الرئيسي</span>
-              </label>
-            </div>
-          </div>
-        </div>
+            إعادة المحاولة
+          </v-btn>
+        </v-alert>
+      </v-col>
+    </v-row>
 
-        <div class="modal-actions">
-          <button class="btn-cancel" @click="closeAddressModal">إلغاء</button>
-          <button class="btn-save" @click="handleSaveAddress">
-            {{ isAddressEditMode ? "حفظ التعديلات" : "إضافة العنوان" }}
-          </button>
-        </div>
-      </div>
-    </div> -->
+    <!-- Main Content - Centered -->
+    <v-row v-else justify="center">
+      <v-col cols="12" md="11" lg="10" xl="8">
+        <!-- Profile Header -->
+        <v-card class="mb-6" elevation="8" rounded="xl">
+          <v-card-text class="pa-6">
+            <v-row align="center" class="mb-4">
+              <v-col cols="auto">
+                <v-avatar
+                  size="120"
+                  class="elevation-6"
+                  style="background: linear-gradient(135deg, #ad8e35, #d4af37)"
+                >
+                  <span class="text-h4 font-weight-black text-white">
+                    {{ getInitials(userProfile.fullName) }}
+                  </span>
+                </v-avatar>
+                <div class="text-center mt-2">
+                  <v-chip
+                    color="success"
+                    variant="elevated"
+                    size="small"
+                    prepend-icon="mdi-circle"
+                  >
+                    نشط
+                  </v-chip>
+                </div>
+              </v-col>
+              <v-col>
+                <v-card-title class="text-h4 font-weight-bold pa-0 mb-2">
+                  {{ userProfile.fullName }}
+                </v-card-title>
+                <v-card-subtitle class="text-h6 pa-0 mb-4">
+                  {{ userProfile.email }}
+                </v-card-subtitle>
 
-    <!-- Toast Message -->
-    <div v-if="message" :class="['message-toast', message.type]">
-      {{ message.text }}
-    </div>
-  </div>
+                <v-row class="mt-4" no-gutters>
+                  <v-col cols="12" sm="4" class="mb-2 mb-sm-0">
+                    <div class="d-flex align-center">
+                      <v-icon color="accent" class="ml-2">mdi-cart</v-icon>
+                      <div>
+                        <div class="text-h6 font-weight-bold text-accent">
+                          {{ userStats.totalOrders }}
+                        </div>
+                        <div class="text-body-2 text-medium-emphasis">طلب</div>
+                      </div>
+                    </div>
+                  </v-col>
+                  <v-col cols="12" sm="4" class="mb-2 mb-sm-0">
+                    <div class="d-flex align-center">
+                      <v-icon color="success" class="ml-2">mdi-cash</v-icon>
+                      <div>
+                        <div class="text-h6 font-weight-bold text-success">
+                          {{ formatPrice(userStats.totalCashback) }} جنيه
+                        </div>
+                        <div class="text-body-2 text-medium-emphasis">
+                          كاش باك
+                        </div>
+                      </div>
+                    </div>
+                  </v-col>
+                </v-row>
+              </v-col>
+            </v-row>
+          </v-card-text>
+        </v-card>
+
+        <!-- Profile Sections -->
+        <v-row>
+          <v-col cols="12">
+            <!-- Personal Information Section -->
+            <v-card class="mb-6" elevation="4" rounded="lg">
+              <v-card-title
+                class="d-flex align-center justify-space-between bg-surface-variant"
+              >
+                <div class="d-flex align-center">
+                  <v-icon color="accent" class="ml-2">mdi-account</v-icon>
+                  <span>المعلومات الشخصية</span>
+                </div>
+                <div>
+                  <v-btn
+                    v-if="!editMode.personal"
+                    color="accent"
+                    variant="outlined"
+                    size="small"
+                    @click="enterEditMode('personal')"
+                    prepend-icon="mdi-pencil"
+                  >
+                    تعديل
+                  </v-btn>
+                  <div v-else class="d-flex ga-2">
+                    <v-btn
+                      color="success"
+                      variant="elevated"
+                      size="small"
+                      @click="saveChanges('personal')"
+                      prepend-icon="mdi-content-save"
+                    >
+                      حفظ
+                    </v-btn>
+                    <v-btn
+                      color="error"
+                      variant="outlined"
+                      size="small"
+                      @click="cancelEdit('personal')"
+                      prepend-icon="mdi-close"
+                    >
+                      إلغاء
+                    </v-btn>
+                  </div>
+                </div>
+              </v-card-title>
+
+              <v-card-text class="pa-6">
+                <v-row>
+                  <v-col cols="12" md="6">
+                    <v-text-field
+                      v-if="editMode.personal"
+                      v-model="editedProfile.fullName"
+                      label="الاسم الكامل"
+                      variant="outlined"
+                      prepend-inner-icon="mdi-account"
+                      density="comfortable"
+                    />
+                    <v-list-item v-else class="px-0">
+                      <template v-slot:prepend>
+                        <v-icon color="accent">mdi-account</v-icon>
+                      </template>
+                      <v-list-item-title
+                        class="text-body-2 text-medium-emphasis"
+                      >
+                        الاسم الكامل
+                      </v-list-item-title>
+                      <v-list-item-subtitle class="text-h6 font-weight-medium">
+                        {{ userProfile.fullName }}
+                      </v-list-item-subtitle>
+                    </v-list-item>
+                  </v-col>
+
+                  <v-col cols="12" md="6">
+                    <v-text-field
+                      v-if="editMode.personal"
+                      v-model="editedProfile.email"
+                      label="البريد الإلكتروني"
+                      type="email"
+                      variant="outlined"
+                      prepend-inner-icon="mdi-email"
+                      density="comfortable"
+                    />
+                    <v-list-item v-else class="px-0">
+                      <template v-slot:prepend>
+                        <v-icon color="primary">mdi-email</v-icon>
+                      </template>
+                      <v-list-item-title
+                        class="text-body-2 text-medium-emphasis"
+                      >
+                        البريد الإلكتروني
+                      </v-list-item-title>
+                      <v-list-item-subtitle class="text-h6 font-weight-medium">
+                        {{ userProfile.email }}
+                      </v-list-item-subtitle>
+                    </v-list-item>
+                  </v-col>
+
+                  <v-col cols="12" md="6">
+                    <v-list-item class="px-0">
+                      <template v-slot:prepend>
+                        <v-icon color="success">mdi-phone</v-icon>
+                      </template>
+                      <v-list-item-title
+                        class="text-body-2 text-medium-emphasis"
+                      >
+                        رقم الهاتف
+                      </v-list-item-title>
+                      <v-list-item-subtitle class="text-h6 font-weight-medium">
+                        {{ userProfile.phoneNumber }}
+                      </v-list-item-subtitle>
+                      <template v-slot:append>
+                        <v-chip size="x-small" color="info" variant="elevated">
+                          غير قابل للتعديل
+                        </v-chip>
+                      </template>
+                    </v-list-item>
+                  </v-col>
+
+                  <v-col cols="12" md="6">
+                    <v-text-field
+                      v-if="editMode.personal"
+                      v-model="editedProfile.dateOfBirth"
+                      label="تاريخ الميلاد"
+                      type="date"
+                      variant="outlined"
+                      prepend-inner-icon="mdi-calendar"
+                      density="comfortable"
+                    />
+                    <v-list-item v-else class="px-0">
+                      <template v-slot:prepend>
+                        <v-icon color="info">mdi-calendar</v-icon>
+                      </template>
+                      <v-list-item-title
+                        class="text-body-2 text-medium-emphasis"
+                      >
+                        تاريخ الميلاد
+                      </v-list-item-title>
+                      <v-list-item-subtitle class="text-h6 font-weight-medium">
+                        {{
+                          userProfile.dateOfBirth
+                            ? formatDate(userProfile.dateOfBirth, "YYYY-MM-DD")
+                            : "لم يتم إدخاله"
+                        }}
+                      </v-list-item-subtitle>
+                    </v-list-item>
+                  </v-col>
+
+                  <v-col cols="12" md="6">
+                    <v-select
+                      v-if="editMode.personal"
+                      v-model="editedProfile.gender"
+                      :items="[
+                        { title: 'ذكر', value: 'Male' },
+                        { title: 'أنثى', value: 'Female' },
+                      ]"
+                      label="الجنس"
+                      variant="outlined"
+                      prepend-inner-icon="mdi-human-male-female"
+                      density="comfortable"
+                    />
+                    <v-list-item v-else class="px-0">
+                      <template v-slot:prepend>
+                        <v-icon color="purple">mdi-human-male-female</v-icon>
+                      </template>
+                      <v-list-item-title
+                        class="text-body-2 text-medium-emphasis"
+                      >
+                        الجنس
+                      </v-list-item-title>
+                      <v-list-item-subtitle class="text-h6 font-weight-medium">
+                        {{ getGenderText(userProfile.gender) }}
+                      </v-list-item-subtitle>
+                    </v-list-item>
+                  </v-col>
+
+                  <v-col cols="12" md="6">
+                    <v-list-item class="px-0">
+                      <template v-slot:prepend>
+                        <v-icon color="accent">mdi-calendar-clock</v-icon>
+                      </template>
+                      <v-list-item-title
+                        class="text-body-2 text-medium-emphasis"
+                      >
+                        تاريخ التسجيل
+                      </v-list-item-title>
+                      <v-list-item-subtitle class="text-h6 font-weight-medium">
+                        {{ formatDate(userProfile.registrationDate) }}
+                      </v-list-item-subtitle>
+                      <template v-slot:append>
+                        <v-chip size="x-small" color="info" variant="elevated">
+                          غير قابل للتعديل
+                        </v-chip>
+                      </template>
+                    </v-list-item>
+                  </v-col>
+                </v-row>
+              </v-card-text>
+            </v-card>
+
+            <!-- Password Change Section -->
+            <v-card class="mb-6" elevation="4" rounded="lg">
+              <v-card-title
+                class="d-flex align-center justify-space-between bg-surface-variant"
+              >
+                <div class="d-flex align-center">
+                  <v-icon color="warning" class="ml-2">mdi-lock</v-icon>
+                  <span>تغيير كلمة المرور</span>
+                </div>
+                <v-btn
+                  :color="editMode.password ? 'error' : 'warning'"
+                  :variant="editMode.password ? 'outlined' : 'elevated'"
+                  size="small"
+                  @click="togglePasswordEditMode"
+                  :prepend-icon="
+                    editMode.password ? 'mdi-close' : 'mdi-lock-reset'
+                  "
+                >
+                  {{ editMode.password ? "إلغاء" : "تغيير كلمة المرور" }}
+                </v-btn>
+              </v-card-title>
+
+              <v-expand-transition>
+                <v-card-text v-if="editMode.password" class="pa-6">
+                  <v-form @submit.prevent="changePassword">
+                    <v-row>
+                      <v-col cols="12">
+                        <v-text-field
+                          v-model="passwordForm.currentPassword"
+                          label="كلمة المرور الحالية"
+                          type="password"
+                          variant="outlined"
+                          prepend-inner-icon="mdi-lock"
+                          density="comfortable"
+                          :rules="[(v) => !!v || 'كلمة المرور الحالية مطلوبة']"
+                        />
+                      </v-col>
+                      <v-col cols="12" md="6">
+                        <v-text-field
+                          v-model="passwordForm.newPassword"
+                          label="كلمة المرور الجديدة"
+                          type="password"
+                          variant="outlined"
+                          prepend-inner-icon="mdi-lock-plus"
+                          density="comfortable"
+                          :rules="[
+                            (v) => !!v || 'كلمة المرور الجديدة مطلوبة',
+                            (v) =>
+                              (v && v.length >= 6) ||
+                              'كلمة المرور يجب أن تكون 6 أحرف على الأقل',
+                          ]"
+                        />
+                      </v-col>
+                      <v-col cols="12" md="6">
+                        <v-text-field
+                          v-model="passwordForm.confirmNewPassword"
+                          label="تأكيد كلمة المرور"
+                          type="password"
+                          variant="outlined"
+                          prepend-inner-icon="mdi-lock-check"
+                          density="comfortable"
+                          :rules="[
+                            (v) => !!v || 'تأكيد كلمة المرور مطلوب',
+                            (v) =>
+                              v === passwordForm.newPassword ||
+                              'كلمة المرور غير متطابقة',
+                          ]"
+                        />
+                      </v-col>
+                      <v-col cols="12" class="text-center">
+                        <v-btn
+                          type="submit"
+                          color="warning"
+                          variant="elevated"
+                          size="large"
+                          :disabled="!isPasswordFormValid || isChangingPassword"
+                          :loading="isChangingPassword"
+                          prepend-icon="mdi-lock-reset"
+                          class="px-8"
+                        >
+                          {{
+                            isChangingPassword
+                              ? "جاري التغيير..."
+                              : "تأكيد التغيير"
+                          }}
+                        </v-btn>
+                      </v-col>
+                    </v-row>
+                  </v-form>
+                </v-card-text>
+              </v-expand-transition>
+            </v-card>
+
+            <!-- Account Settings Section -->
+            <v-card elevation="4" rounded="lg">
+              <v-card-title class="bg-surface-variant">
+                <div class="d-flex align-center">
+                  <v-icon color="info" class="ml-2">mdi-cog</v-icon>
+                  <span>إعدادات الحساب</span>
+                </div>
+              </v-card-title>
+
+              <v-card-text class="pa-0">
+                <v-list>
+                  <v-list-item>
+                    <template v-slot:prepend>
+                      <v-icon color="success">mdi-shield-check</v-icon>
+                    </template>
+                    <v-list-item-title>حالة الحساب</v-list-item-title>
+                    <v-list-item-subtitle
+                      >حالة نشاط حسابك الحالية</v-list-item-subtitle
+                    >
+                    <template v-slot:append>
+                      <v-chip
+                        :color="userProfile.isActive ? 'success' : 'error'"
+                        variant="elevated"
+                        size="small"
+                      >
+                        {{ userProfile.isActive ? "نشط" : "غير نشط" }}
+                      </v-chip>
+                    </template>
+                  </v-list-item>
+                </v-list>
+              </v-card-text>
+            </v-card>
+          </v-col>
+        </v-row>
+      </v-col>
+    </v-row>
+
+    <!-- Success/Error Snackbar will be handled by parent App.vue -->
+  </v-container>
 </template>
 
 <script>
 export default {
   name: "ProfilePage",
+  inject: ["showNotification"],
   data() {
     return {
       API_BASE_URL: "https://elzook.runasp.net/api/v1",
@@ -468,27 +463,24 @@ export default {
 
       // User data
       userProfile: {},
-      addresses: [],
       editedProfile: {},
-      editedAddress: {},
 
-      // Modal state
-      isAddressModalVisible: false,
-      isAddressEditMode: false,
-
-      // -- تم تعديل الحالة الأولية --
+      // User stats
       userStats: { totalOrders: 0, totalSpent: 0, totalCashback: 0 },
+
+      // Edit modes
       editMode: {
         personal: false,
         password: false,
       },
+
+      // Password form
       passwordForm: {
         currentPassword: "",
         newPassword: "",
         confirmNewPassword: "",
       },
       isChangingPassword: false,
-      message: null,
     };
   },
 
@@ -509,10 +501,6 @@ export default {
         this.passwordForm.newPassword === this.passwordForm.confirmNewPassword
       );
     },
-    sortedAddresses() {
-      if (!this.addresses) return [];
-      return [...this.addresses].sort((a, b) => b.isPrimary - a.isPrimary);
-    },
   },
 
   async mounted() {
@@ -529,14 +517,12 @@ export default {
       this.isLoading = true;
       this.error = null;
       try {
-        // eslint-disable-next-line no-unused-vars
-        const [profileResult, addressesResult, _] = await Promise.all([
+        const [profileResult] = await Promise.all([
           this.fetchUserProfile(),
-          this.loadUserStats(), // استدعاء دالة الإحصائيات
+          this.loadUserStats(),
         ]);
 
         this.userProfile = profileResult;
-        this.addresses = addressesResult;
         this.resetEditedData();
       } catch (error) {
         console.error("Error loading initial data:", error);
@@ -561,32 +547,12 @@ export default {
       );
     },
 
-    async fetchAllAddresses() {
-      try {
-        const response = await fetch(
-          `${this.API_BASE_URL}/customer-addresses/customers/${this.currentUser.customerId}/all`,
-          {
-            headers: { Authorization: `Bearer ${this.authToken}` },
-          }
-        );
-        if (response.status === 404) return []; // No addresses found
-        if (!response.ok) throw new Error("فشل تحميل العناوين.");
-        const result = await response.json();
-        if (result.isSuccess) return result.data || [];
-        return [];
-      } catch (error) {
-        console.error("Error fetching addresses:", error);
-        return [];
-      }
-    },
-
     async loadUserStats() {
       if (!this.currentUser?.customerId) return;
 
       const headers = { Authorization: `Bearer ${this.authToken}` };
 
       try {
-        // استدعاء الطلبات بالتوازي لتحسين الأداء
         const [ordersResponse, walletResponse] = await Promise.all([
           fetch(
             `${this.API_BASE_URL}/orders/customer/${this.currentUser.customerId}`,
@@ -597,190 +563,27 @@ export default {
           }),
         ]);
 
-        // معالجة نتيجة الطلبات
         if (ordersResponse.ok) {
           const ordersResult = await ordersResponse.json();
           if (ordersResult.isSuccess && Array.isArray(ordersResult.data)) {
             const orders = ordersResult.data;
             this.userStats.totalOrders = orders.length;
-            // افتراض أن كل طلب يحتوي على `totalAmount`
             this.userStats.totalSpent = orders.reduce(
               (sum, order) => sum + (order.totalAmount || 0),
               0
             );
           }
-        } else {
-          console.warn("Could not fetch user orders stats.");
         }
 
-        // معالجة نتيجة المحفظة
         if (walletResponse.ok) {
           const walletResult = await walletResponse.json();
           if (walletResult.isSuccess && walletResult.data) {
-            // افتراض أن نتيجة المحفظة تحتوي على `balance`
             this.userStats.totalCashback = walletResult.data.balance || 0;
           }
-        } else {
-          console.warn("Could not fetch user wallet balance.");
         }
       } catch (error) {
         console.error("Error loading user stats:", error);
-        // يمكنك اختيار عرض رسالة خطأ للمستخدم إذا لزم الأمر
-        this.showMessage("حدث خطأ في تحميل إحصائيات الحساب", "error");
-      }
-    },
-
-    // ---- ADDRESS MODAL & ACTIONS ---- //
-    getEmptyAddress() {
-      return {
-        id: 0,
-        addressLine1: "",
-        addressLine2: "",
-        city: "ميت غمر",
-        state: "DK",
-        country: "Egypt",
-        isPrimary: false,
-      };
-    },
-
-    openAddressModal(address = null) {
-      if (address) {
-        this.isAddressEditMode = true;
-        this.editedAddress = JSON.parse(JSON.stringify(address));
-      } else {
-        this.isAddressEditMode = false;
-        this.editedAddress = this.getEmptyAddress();
-        // If no addresses exist, make this the primary
-        if (!this.addresses || this.addresses.length === 0) {
-          this.editedAddress.isPrimary = true;
-        }
-      }
-      this.isAddressModalVisible = true;
-    },
-
-    closeAddressModal() {
-      this.isAddressModalVisible = false;
-      this.editedAddress = this.getEmptyAddress();
-    },
-
-    async handleSaveAddress() {
-      if (
-        !this.editedAddress.addressLine1 ||
-        !this.editedAddress.city ||
-        !this.editedAddress.state
-      ) {
-        this.showMessage("يرجى ملء جميع الحقول المطلوبة", "error");
-        return;
-      }
-
-      try {
-        const headers = {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${this.authToken}`,
-        };
-        let response;
-
-        if (this.isAddressEditMode) {
-          // UPDATE Address
-          response = await fetch(
-            `${this.API_BASE_URL}/customer-addresses/customers/${this.currentUser.customerId}/addresses/${this.editedAddress.id}`,
-            {
-              method: "PUT",
-              headers,
-              body: JSON.stringify(this.editedAddress),
-            }
-          );
-        } else {
-          // CREATE Address
-          response = await fetch(
-            `${this.API_BASE_URL}/customer-addresses/customers/${this.currentUser.customerId}`,
-            {
-              method: "POST",
-              headers,
-              body: JSON.stringify(this.editedAddress),
-            }
-          );
-        }
-
-        if (!response.ok) {
-          const errorResult = await response.json();
-          throw new Error(errorResult.message || "فشل حفظ العنوان.");
-        }
-
-        const result = await response.json();
-        this.showMessage(result.message || "تم حفظ العنوان بنجاح", "success");
-        this.closeAddressModal();
-        this.addresses = await this.fetchAllAddresses();
-      } catch (error) {
-        this.showMessage(error.message, "error");
-      }
-    },
-
-    async deleteAddress(addressId) {
-      const addressToDelete = this.addresses.find(
-        (addr) => addr.id === addressId
-      );
-
-      // Check if this is the primary address and there are other addresses
-      if (addressToDelete?.isPrimary && this.addresses.length > 1) {
-        if (
-          !confirm(
-            "هذا هو العنوان الرئيسي. سيتم تعيين عنوان آخر كعنوان رئيسي. هل تريد المتابعة؟"
-          )
-        ) {
-          return;
-        }
-      } else if (!confirm("هل أنت متأكد من رغبتك في حذف هذا العنوان؟")) {
-        return;
-      }
-
-      try {
-        const response = await fetch(
-          `${this.API_BASE_URL}/customer-addresses/customers/${this.currentUser.customerId}/addresses/${addressId}`,
-          {
-            method: "DELETE",
-            headers: { Authorization: `Bearer ${this.authToken}` },
-          }
-        );
-
-        if (!response.ok) {
-          const errorResult = await response.json();
-          throw new Error(errorResult.message || "فشل حذف العنوان.");
-        }
-
-        this.showMessage("تم حذف العنوان بنجاح.", "success");
-
-        // If we deleted the primary address and there are other addresses,
-        // the backend should automatically set another as primary
-        this.addresses = await this.fetchAllAddresses();
-      } catch (error) {
-        this.showMessage(error.message, "error");
-      }
-    },
-
-    async setAsPrimary(addressId) {
-      try {
-        const response = await fetch(
-          `${this.API_BASE_URL}/customer-addresses/customers/${this.currentUser.customerId}/set-primary/${addressId}`,
-          {
-            method: "PATCH",
-            headers: {
-              "Content-Type": "application/json",
-              Authorization: `Bearer ${this.authToken}`,
-            },
-          }
-        );
-
-        if (!response.ok) {
-          const errorResult = await response.json();
-          throw new Error(errorResult.message || "فشل تعيين العنوان الرئيسي.");
-        }
-
-        const result = await response.json();
-        this.showMessage(result.message, "success");
-        this.addresses = await this.fetchAllAddresses();
-      } catch (error) {
-        this.showMessage(error.message, "error");
+        this.showNotification("حدث خطأ في تحميل إحصائيات الحساب", "error");
       }
     },
 
@@ -826,14 +629,14 @@ export default {
           if (result.isSuccess) {
             this.userProfile = { ...this.userProfile, ...result.data };
             this.editMode[section] = false;
-            this.showMessage("تم حفظ التغييرات بنجاح.", "success");
+            this.showNotification("تم حفظ التغييرات بنجاح.", "success");
           } else {
             throw new Error(result.message || "فشل حفظ التغييرات.");
           }
         }
       } catch (error) {
         console.error(`Error saving ${section}:`, error);
-        this.showMessage(error.message, "error");
+        this.showNotification(error.message, "error");
       }
     },
 
@@ -859,11 +662,10 @@ export default {
           confirmNewPassword: this.passwordForm.confirmNewPassword,
         };
 
-        // الحل الأول: استخدام POST بدلاً من PATCH
         const response = await fetch(
           `${this.API_BASE_URL}/customers/change-password`,
           {
-            method: "POST", // تغيير من PATCH إلى POST
+            method: "POST",
             headers: {
               "Content-Type": "application/json",
               Authorization: `Bearer ${this.authToken}`,
@@ -883,22 +685,10 @@ export default {
           newPassword: "",
           confirmNewPassword: "",
         };
-        this.showMessage("تم تغيير كلمة المرور بنجاح.", "success");
+        this.showNotification("تم تغيير كلمة المرور بنجاح.", "success");
       } catch (error) {
         console.error("Error changing password:", error);
-
-        // إضافة معالجة خاصة لأخطاء CORS
-        if (
-          error.message.includes("CORS") ||
-          error.message.includes("Failed to fetch")
-        ) {
-          this.showMessage(
-            "مشكلة في الاتصال بالخادم. يرجى المحاولة مرة أخرى لاحقاً.",
-            "error"
-          );
-        } else {
-          this.showMessage(error.message, "error");
-        }
+        this.showNotification(error.message, "error");
       } finally {
         this.isChangingPassword = false;
       }
@@ -950,803 +740,81 @@ export default {
         price || 0
       );
     },
-
-    showMessage(text, type = "info") {
-      this.message = { text, type };
-      setTimeout(() => {
-        this.message = null;
-      }, 4000);
-    },
   },
 };
 </script>
 
 <style scoped>
-/* ======================================= */
-/* ============ GENERAL STYLES ============ */
-/* ======================================= */
 .profile-page {
-  font-family: "Cairo", sans-serif;
-  direction: rtl;
   background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
   min-height: 100vh;
-  padding: 1rem;
 }
 
-.profile-container {
-  max-width: 1200px;
-  margin: 0 auto;
+/* Custom Vuetify theme adjustments */
+:deep(.v-card-title) {
+  font-weight: 700 !important;
 }
 
-/* ======================================= */
-/* =========== LOADING & ERROR ============ */
-/* ======================================= */
-.loading-container,
-.error-container {
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  align-items: center;
-  min-height: 60vh;
+:deep(.v-list-item-title) {
+  font-size: 0.875rem !important;
 }
 
-.loading-spinner {
-  margin-bottom: 1rem;
+:deep(.v-list-item-subtitle) {
+  font-size: 1rem !important;
+  opacity: 1 !important;
 }
 
-.spinner {
-  width: 40px;
-  height: 40px;
-  border: 4px solid #f3f3f3;
-  border-top: 4px solid #ad8e35;
-  border-radius: 50%;
-  animation: spin 1s linear infinite;
-}
-
-@keyframes spin {
-  0% {
-    transform: rotate(0deg);
-  }
-  100% {
-    transform: rotate(360deg);
-  }
-}
-
-.loading-text {
-  color: #666;
-  font-size: 1.1rem;
-}
-
-.error-card {
-  background: white;
-  padding: 2rem;
-  border-radius: 15px;
-  text-align: center;
-  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
-}
-
-.error-icon {
-  font-size: 3rem;
-  margin-bottom: 1rem;
-}
-
-.retry-btn {
-  background: #ad8e35;
-  color: white;
-  border: none;
-  padding: 0.8rem 1.5rem;
-  border-radius: 8px;
-  cursor: pointer;
-  font-size: 1rem;
-  font-weight: 600;
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  margin: 1rem auto 0;
-  transition: background-color 0.3s ease;
-}
-
-.retry-btn:hover {
-  background: #9c7d2e;
-}
-
-/* ======================================= */
-/* ============= PAGE HEADER ============== */
-/* ======================================= */
-.page-header {
-  background: white;
-  border-radius: 16px;
-  padding: 2rem;
-  margin-bottom: 1.5rem;
-  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
-  display: flex;
-  align-items: center;
-  gap: 2rem;
-}
-
-.profile-avatar {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 0.75rem;
-}
-
-.avatar-circle {
-  width: 100px;
-  height: 100px;
-  border-radius: 50%;
-  background: linear-gradient(135deg, #ad8e35, #d4af37);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  box-shadow: 0 8px 25px rgba(173, 142, 53, 0.3);
-}
-
-.avatar-text {
-  color: white;
-  font-size: 2rem;
-  font-weight: 700;
-}
-
-.avatar-status {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  font-size: 0.85rem;
-  color: #27ae60;
-  font-weight: 600;
-}
-
-.status-dot {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: #27ae60;
-  animation: pulse 2s infinite;
-}
-
-@keyframes pulse {
-  0% {
-    box-shadow: 0 0 0 0 rgba(39, 174, 96, 0.7);
-  }
-  70% {
-    box-shadow: 0 0 0 10px rgba(39, 174, 96, 0);
-  }
-  100% {
-    box-shadow: 0 0 0 0 rgba(39, 174, 96, 0);
-  }
-}
-
-.profile-info {
-  flex: 1;
-}
-
-.profile-name {
-  font-size: 2rem;
-  font-weight: 800;
-  color: #333;
-  margin: 0 0 0.25rem 0;
-}
-
-.profile-email {
-  font-size: 1rem;
-  color: #666;
-  margin: 0 0 1.25rem 0;
-}
-
-.profile-stats {
-  display: flex;
-  gap: 2rem;
-  flex-wrap: wrap;
-}
-
-.stat-item {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-}
-
-.stat-icon {
-  font-size: 1.25rem;
-}
-
-.stat-value {
-  font-size: 1.1rem;
-  font-weight: 700;
-  color: #ad8e35;
-}
-
-.stat-label {
-  font-size: 0.85rem;
-  color: #666;
-}
-
-/* ======================================= */
-/* =========== PROFILE SECTIONS =========== */
-/* ======================================= */
-.profile-sections {
-  display: flex;
-  flex-direction: column;
-  gap: 1.5rem;
-}
-
-.profile-section {
-  background: white;
-  border-radius: 16px;
-  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
+/* Avatar gradient animation */
+.v-avatar {
+  position: relative;
   overflow: hidden;
 }
 
-.section-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  padding: 1.25rem 1.5rem;
-  border-bottom: 1px solid #f0f0f0;
-  background: #fafbfc;
-}
-
-.section-title {
-  font-size: 1.2rem;
-  font-weight: 700;
-  color: #333;
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  margin: 0;
-}
-
-.title-icon {
-  color: #ad8e35;
-  font-size: 1.3rem;
-}
-
-.section-content {
-  padding: 1.5rem;
-}
-
-/* ======================================= */
-/* ============== BUTTONS ================ */
-/* ======================================= */
-.action-buttons {
-  display: flex;
-  gap: 0.5rem;
-}
-
-.btn-edit,
-.btn-save,
-.btn-cancel,
-.btn-add,
-.btn-add-first,
-.btn-submit-password {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  padding: 0.6rem 1rem;
-  border: none;
-  border-radius: 8px;
-  font-size: 0.85rem;
-  font-weight: 600;
-  cursor: pointer;
-  transition: all 0.3s ease;
-  font-family: inherit;
-}
-
-.btn-icon {
-  font-size: 0.9rem;
-}
-
-.btn-edit {
-  background: #f8f4e6;
-  color: #ad8e35;
-  border: 1px solid #ad8e35;
-}
-
-.btn-edit:hover {
-  background: #ad8e35;
-  color: white;
-}
-
-.btn-save {
-  background: #27ae60;
-  color: white;
-}
-
-.btn-save:hover {
-  background: #229954;
-}
-
-.btn-cancel {
-  background: #e74c3c;
-  color: white;
-}
-
-.btn-cancel:hover {
-  background: #c0392b;
-}
-
-.btn-add,
-.btn-add-first {
-  background: #3498db;
-  color: white;
-}
-
-.btn-add:hover,
-.btn-add-first:hover {
-  background: #2980b9;
-}
-
-.btn-submit-password {
-  background: #ad8e35;
-  color: white;
-  width: 100%;
-  padding: 0.8rem;
-  font-size: 1rem;
-}
-
-.btn-submit-password:disabled {
-  background: #ccc;
-  cursor: not-allowed;
-}
-
-.btn-submit-password:hover:not(:disabled) {
-  background: #9c7d2e;
-}
-
-/* ======================================= */
-/* ======== PERSONAL INFO SECTION ======== */
-/* ======================================= */
-.info-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
-  gap: 1.25rem;
-}
-
-.info-item {
-  display: flex;
-  flex-direction: column;
-  gap: 0.5rem;
-}
-
-.info-label {
-  font-size: 0.9rem;
-  font-weight: 600;
-  color: #555;
-}
-
-.info-value {
-  font-size: 0.95rem;
-  color: #333;
-  background-color: #f8f9fa;
-  padding: 0.75rem 1rem;
-  border-radius: 8px;
-  min-height: 20px;
-  display: flex;
-  align-items: center;
-  border: 1px solid #e9ecef;
-}
-
-.info-value.readonly {
-  background-color: #f1f3f4;
-  color: #666;
-}
-
-.info-input {
-  font-size: 0.95rem;
-  padding: 0.75rem 1rem;
-  border: 2px solid #e9ecef;
-  border-radius: 8px;
-  transition: border-color 0.2s;
-  background: white;
-  font-family: inherit;
-}
-
-.info-input:focus {
-  outline: none;
-  border-color: #ad8e35;
-}
-
-/* ======================================= */
-/* ======== ADDRESSES SECTION ============ */
-/* ======================================= */
-.empty-state {
-  text-align: center;
-  padding: 2rem;
-  color: #666;
-}
-
-.empty-icon {
-  font-size: 3rem;
-  margin-bottom: 1rem;
-}
-
-.addresses-grid {
-  display: grid;
-  gap: 1rem;
-}
-
-.address-card {
-  border: 2px solid #e9ecef;
-  border-radius: 12px;
-  padding: 1.25rem;
-  transition: all 0.3s ease;
-  background: white;
-}
-
-.address-card.is-primary {
-  border-color: #ad8e35;
-  background: linear-gradient(135deg, #fefdf8 0%, #f9f6ed 100%);
-  box-shadow: 0 4px 15px rgba(173, 142, 53, 0.15);
-}
-
-.address-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: flex-start;
-  margin-bottom: 0.75rem;
-}
-
-.address-title {
-  flex: 1;
-}
-
-.address-title h4 {
-  font-size: 1.1rem;
-  font-weight: 600;
-  color: #333;
-  margin: 0 0 0.5rem 0;
-}
-
-.primary-badge {
-  background: #ad8e35;
-  color: white;
-  padding: 0.25rem 0.75rem;
-  border-radius: 20px;
-  font-size: 0.75rem;
-  font-weight: 600;
-}
-
-.address-actions {
-  display: flex;
-  gap: 0.5rem;
-}
-
-.action-btn {
-  width: 32px;
-  height: 32px;
-  border: none;
-  border-radius: 6px;
-  cursor: pointer;
-  font-size: 0.9rem;
-  transition: all 0.3s ease;
-}
-
-.action-btn.set-primary {
-  background: #fff3cd;
-  color: #856404;
-}
-
-.action-btn.set-primary:hover {
-  background: #ffeaa7;
-}
-
-.action-btn.edit {
-  background: #d1ecf1;
-  color: #0c5460;
-}
-
-.action-btn.edit:hover {
-  background: #bee5eb;
-}
-
-.action-btn.delete {
-  background: #f8d7da;
-  color: #721c24;
-}
-
-.action-btn.delete:hover:not(:disabled) {
-  background: #f5c6cb;
-}
-
-.action-btn:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
-}
-
-.address-details {
-  color: #666;
-  font-size: 0.9rem;
-  line-height: 1.5;
-}
-
-.address-line2 {
-  margin: 0 0 0.25rem 0;
-}
-
-.address-location {
-  margin: 0;
-  font-weight: 500;
-}
-
-/* ======================================= */
-/* ======== PASSWORD SECTION ============= */
-/* ======================================= */
-.password-form {
-  max-width: 600px;
-}
-
-.form-row {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
-  gap: 1rem;
-  margin-bottom: 1rem;
-}
-
-.form-group {
-  display: flex;
-  flex-direction: column;
-  gap: 0.5rem;
-}
-
-.form-label {
-  font-size: 0.9rem;
-  font-weight: 600;
-  color: #555;
-}
-
-.form-input {
-  font-size: 0.95rem;
-  padding: 0.75rem 1rem;
-  border: 2px solid #e9ecef;
-  border-radius: 8px;
-  transition: border-color 0.2s;
-  background: white;
-  font-family: inherit;
-}
-
-.form-input:focus {
-  outline: none;
-  border-color: #ad8e35;
-}
-
-.form-actions {
-  margin-top: 1.5rem;
-}
-
-/* ======================================= */
-/* ======== SETTINGS SECTION ============= */
-/* ======================================= */
-.settings-list {
-  display: flex;
-  flex-direction: column;
-  gap: 1rem;
-}
-
-.setting-item {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  padding: 1rem 1.25rem;
-  background: #f8f9fa;
-  border-radius: 10px;
-  border: 1px solid #e9ecef;
-}
-
-.setting-info {
-  flex: 1;
-}
-
-.setting-title {
-  font-size: 1rem;
-  font-weight: 600;
-  color: #333;
-  margin-bottom: 0.25rem;
-}
-
-.setting-description {
-  font-size: 0.85rem;
-  color: #666;
-}
-
-.setting-value {
-  font-size: 0.95rem;
-  font-weight: 600;
-  color: #ad8e35;
-}
-
-.status-badge {
-  padding: 0.4rem 0.8rem;
-  border-radius: 20px;
-  font-weight: 600;
-  font-size: 0.8rem;
-}
-
-.status-badge.active {
-  background: #d4edda;
-  color: #155724;
-}
-
-.status-badge.inactive {
-  background: #f8d7da;
-  color: #721c24;
-}
-
-/* ======================================= */
-/* ============== MODAL ================== */
-/* ======================================= */
-.modal-overlay {
-  position: fixed;
-  top: 0;
-  left: 0;
-  width: 100%;
-  height: 100%;
-  background: rgba(0, 0, 0, 0.6);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  z-index: 1000;
-  backdrop-filter: blur(2px);
-}
-
-.modal-content {
-  background: white;
-  padding: 2rem;
-  border-radius: 16px;
-  width: 90%;
-  max-width: 600px;
-  max-height: 90vh;
-  overflow-y: auto;
-  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
-}
-
-.modal-title {
-  text-align: right;
-  font-size: 1.4rem;
-  font-weight: 700;
-  margin: 0 0 1.5rem 0;
-  color: #333;
-}
-
-.modal-form {
-  margin-bottom: 2rem;
-}
-
-.checkbox-group {
-  flex-direction: row !important;
-  align-items: center;
-  gap: 0.75rem;
-}
-
-.checkbox-label {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  cursor: pointer;
-  font-size: 0.9rem;
-  color: #555;
-}
-
-.form-checkbox {
-  width: 18px;
-  height: 18px;
-  accent-color: #ad8e35;
-}
-
-.checkbox-text {
-  user-select: none;
-}
-
-.modal-actions {
-  display: flex;
-  justify-content: flex-end;
-  gap: 1rem;
-}
-
-/* ======================================= */
-/* =========== TOAST MESSAGE ============= */
-/* ======================================= */
-.message-toast {
-  position: fixed;
-  bottom: 2rem;
-  left: 50%;
-  transform: translateX(-50%);
-  padding: 1rem 2rem;
-  border-radius: 10px;
-  color: white;
-  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
-  z-index: 1001;
-  font-weight: 600;
-  backdrop-filter: blur(10px);
-}
-
-.message-toast.success {
-  background: linear-gradient(135deg, #27ae60, #2ecc71);
-}
-
-.message-toast.error {
-  background: linear-gradient(135deg, #e74c3c, #c0392b);
-}
-
-.message-toast.info {
-  background: linear-gradient(135deg, #3498db, #2980b9);
-}
-
-/* ======================================= */
-/* ============ RESPONSIVE =============== */
-/* ======================================= */
-@media (max-width: 768px) {
-  .profile-page {
-    padding: 0.5rem;
+.v-avatar::before {
+  content: "";
+  position: absolute;
+  top: -50%;
+  left: -50%;
+  width: 200%;
+  height: 200%;
+  background: linear-gradient(
+    45deg,
+    transparent,
+    rgba(255, 255, 255, 0.1),
+    transparent
+  );
+  transform: rotate(45deg);
+  animation: shimmer 3s infinite;
+}
+
+@keyframes shimmer {
+  0% {
+    transform: translateX(-100%) translateY(-100%) rotate(45deg);
   }
-
-  .page-header {
-    flex-direction: column;
-    text-align: center;
-    padding: 1.5rem;
-  }
-
-  .profile-stats {
-    justify-content: center;
-  }
-
-  .info-grid {
-    grid-template-columns: 1fr;
-  }
-
-  .section-header {
-    flex-direction: column;
-    gap: 1rem;
-    align-items: stretch;
-  }
-
-  .action-buttons {
-    justify-content: center;
-  }
-
-  .modal-content {
-    margin: 1rem;
-    width: calc(100% - 2rem);
-  }
-
-  .form-row {
-    grid-template-columns: 1fr;
-  }
-
-  .addresses-grid {
-    grid-template-columns: 1fr;
-  }
-
-  .address-header {
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 0.75rem;
-  }
-
-  .address-actions {
-    align-self: flex-end;
+  100% {
+    transform: translateX(100%) translateY(100%) rotate(45deg);
   }
 }
 
-@media (max-width: 480px) {
-  .profile-name {
-    font-size: 1.5rem;
+/* Responsive adjustments */
+@media (max-width: 960px) {
+  :deep(.v-avatar) {
+    width: 80px !important;
+    height: 80px !important;
   }
 
-  .avatar-circle {
-    width: 80px;
-    height: 80px;
+  :deep(.v-avatar .text-h4) {
+    font-size: 1.5rem !important;
+  }
+}
+
+@media (max-width: 600px) {
+  :deep(.v-card-title) {
+    font-size: 1.25rem !important;
   }
 
-  .avatar-text {
-    font-size: 1.5rem;
-  }
-
-  .section-content {
-    padding: 1rem;
-  }
-
-  .modal-content {
-    padding: 1.5rem;
+  :deep(.v-card-subtitle) {
+    font-size: 1rem !important;
   }
 }
 </style>

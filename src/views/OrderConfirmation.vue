@@ -1,36 +1,580 @@
-// في OrderConfirmation.vue - الحل المحسّن
-
 <template>
-  <div class="order-confirmation-page">
-    <div class="container">
-      <div v-if="isLoading" class="loading-state">
-        <div class="spinner"></div>
-        <p>جاري تحميل تفاصيل الطلب...</p>
-      </div>
+  <v-container fluid class="order-confirmation-page pa-4">
+    <!-- Loading State -->
+    <v-row
+      v-if="isLoading"
+      justify="center"
+      align="center"
+      class="loading-section"
+    >
+      <v-col cols="12" class="text-center">
+        <v-progress-circular
+          indeterminate
+          size="60"
+          width="6"
+          color="accent"
+          class="mb-4"
+        ></v-progress-circular>
+        <v-card class="mx-auto" max-width="400" elevation="4" rounded="lg">
+          <v-card-text class="text-center pa-6">
+            <h3 class="text-h6 mb-2">جاري تحميل تفاصيل الطلب...</h3>
+            <p class="text-body-2 text-medium-emphasis">يرجى الانتظار قليلاً</p>
+          </v-card-text>
+        </v-card>
+      </v-col>
+    </v-row>
 
-      <div v-else-if="order" class="confirmation-content">
-        <!-- باقي المحتوى يبقى كما هو -->
-        <div class="success-section">
-          <div class="success-icon">✅</div>
-          <h1 class="success-title">تم تأكيد طلبك بنجاح!</h1>
-          <p class="success-message">
-            شكراً لك على ثقتك في زوسر. سيتم التواصل معك قريباً لتأكيد الطلب
-            وترتيب التوصيل.
-          </p>
-        </div>
-        <!-- باقي المحتوى... -->
-      </div>
+    <!-- Order Details -->
+    <div v-else-if="order">
+      <!-- Success Header -->
+      <v-row justify="center" class="mb-6">
+        <v-col cols="12" md="8">
+          <v-card elevation="8" rounded="xl" class="success-card">
+            <v-card-text class="text-center pa-8">
+              <v-avatar size="80" color="success" class="mb-4">
+                <v-icon size="40" color="white">mdi-check-circle</v-icon>
+              </v-avatar>
+              <h1 class="text-h4 text-success font-weight-bold mb-4">
+                تم تأكيد طلبك بنجاح!
+              </h1>
+              <p class="text-h6 text-medium-emphasis mb-0">
+                شكراً لك على ثقتك في زوسر. سيتم التواصل معك قريباً لتأكيد الطلب
+                وترتيب التوصيل.
+              </p>
+            </v-card-text>
+          </v-card>
+        </v-col>
+      </v-row>
 
-      <div v-else class="error-state">
-        <div class="error-icon">❌</div>
-        <h2>لم يتم العثور على الطلب</h2>
-        <p>الطلب المطلوب غير موجود أو تم حذفه.</p>
-        <router-link to="/" class="btn btn-primary">
-          العودة للصفحة الرئيسية
-        </router-link>
-      </div>
+      <!-- Order Information -->
+      <v-row justify="center" class="mb-6">
+        <v-col cols="12" lg="10">
+          <v-card elevation="4" rounded="lg">
+            <v-card-title class="text-center bg-accent white--text pa-4">
+              <v-icon left color="white" class="me-2"
+                >mdi-receipt-text-outline</v-icon
+              >
+              تفاصيل الطلب
+            </v-card-title>
+
+            <v-card-text class="pa-6">
+              <v-row>
+                <v-col cols="12" sm="6" md="3">
+                  <v-card
+                    variant="tonal"
+                    color="primary"
+                    class="text-center pa-4"
+                  >
+                    <v-icon size="24" color="primary" class="mb-2"
+                      >mdi-identifier</v-icon
+                    >
+                    <p class="text-caption text-medium-emphasis mb-1">
+                      رقم الطلب
+                    </p>
+                    <p class="text-h6 font-weight-bold">
+                      {{ order.orderNumber || order.id }}
+                    </p>
+                  </v-card>
+                </v-col>
+
+                <v-col cols="12" sm="6" md="3">
+                  <v-card variant="tonal" color="info" class="text-center pa-4">
+                    <v-icon size="24" color="info" class="mb-2"
+                      >mdi-calendar-clock</v-icon
+                    >
+                    <p class="text-caption text-medium-emphasis mb-1">
+                      تاريخ الطلب
+                    </p>
+                    <p class="text-body-1 font-weight-medium">
+                      {{ formatDate(order.orderDate || order.createdAt) }}
+                    </p>
+                  </v-card>
+                </v-col>
+
+                <v-col cols="12" sm="6" md="3">
+                  <v-card
+                    variant="tonal"
+                    :color="getStatusColor(order.status)"
+                    class="text-center pa-4"
+                  >
+                    <v-icon
+                      size="24"
+                      :color="getStatusColor(order.status)"
+                      class="mb-2"
+                      >mdi-truck-delivery-outline</v-icon
+                    >
+                    <p class="text-caption text-medium-emphasis mb-1">
+                      حالة الطلب
+                    </p>
+                    <v-chip
+                      :color="getStatusColor(order.status)"
+                      variant="flat"
+                      size="small"
+                      class="font-weight-bold"
+                    >
+                      {{ getStatusText(order.status) }}
+                    </v-chip>
+                  </v-card>
+                </v-col>
+
+                <v-col cols="12" sm="6" md="3">
+                  <v-card
+                    variant="tonal"
+                    color="warning"
+                    class="text-center pa-4"
+                  >
+                    <v-icon size="24" color="warning" class="mb-2"
+                      >mdi-credit-card-outline</v-icon
+                    >
+                    <p class="text-caption text-medium-emphasis mb-1">
+                      طريقة الدفع
+                    </p>
+                    <p class="text-body-1 font-weight-medium">
+                      {{ getPaymentMethodText(order.paymentMethod) }}
+                    </p>
+                  </v-card>
+                </v-col>
+              </v-row>
+            </v-card-text>
+          </v-card>
+        </v-col>
+      </v-row>
+
+      <v-row justify="center">
+        <v-col cols="12" lg="10">
+          <v-row>
+            <!-- Order Items -->
+            <v-col cols="12" md="8">
+              <v-card elevation="4" rounded="lg" class="mb-4">
+                <!-- <v-card-title class="bg-surface pa-4">
+                  <v-icon left class="me-2">mdi-package-variant</v-icon>
+                  المنتجات المطلوبة
+                </v-card-title> -->
+
+                <v-card-text class="pa-4">
+                  <v-list class="transparent">
+                    <v-list-item
+                      v-for="(item, index) in order.orderItems || order.items"
+                      :key="index"
+                      class="mb-3"
+                    >
+                      <template v-slot:prepend>
+                        <v-avatar size="80" rounded="lg" class="me-4">
+                          <v-img
+                            :src="getProductImage(item)"
+                            :alt="item.productName || item.name"
+                            @error="handleImageError"
+                            cover
+                          >
+                            <template v-slot:placeholder>
+                              <div
+                                class="d-flex align-center justify-center fill-height"
+                              >
+                                <v-progress-circular
+                                  indeterminate
+                                  size="24"
+                                  color="accent"
+                                ></v-progress-circular>
+                              </div>
+                            </template>
+                          </v-img>
+                        </v-avatar>
+                      </template>
+
+                      <v-list-item-title class="text-h6 font-weight-bold mb-2">
+                        {{ item.productName || item.name }}
+                      </v-list-item-title>
+
+                      <v-list-item-subtitle>
+                        <v-row no-gutters class="align-center">
+                          <v-col>
+                            <v-chip
+                              size="small"
+                              color="primary"
+                              variant="tonal"
+                              class="me-2"
+                            >
+                              <v-icon start size="16">mdi-package</v-icon>
+                              الكمية: {{ item.quantity }}
+                            </v-chip>
+                          </v-col>
+                        </v-row>
+
+                        <v-row no-gutters class="align-center mt-2">
+                          <v-col>
+                            <span class="text-body-2 text-medium-emphasis me-2"
+                              >سعر القطعة:</span
+                            >
+                            <span class="text-accent font-weight-bold"
+                              >{{
+                                formatPrice(item.unitPrice || item.price)
+                              }}
+                              جنيه</span
+                            >
+                          </v-col>
+                        </v-row>
+                      </v-list-item-subtitle>
+
+                      <template v-slot:append>
+                        <div class="text-center">
+                          <p class="text-caption text-medium-emphasis mb-1">
+                            الإجمالي
+                          </p>
+                          <p class="text-h6 font-weight-bold text-accent">
+                            {{
+                              formatPrice(
+                                (item.unitPrice || item.price) * item.quantity
+                              )
+                            }}
+                            جنيه
+                          </p>
+                        </div>
+                      </template>
+
+                      <v-divider
+                        v-if="
+                          index < (order.orderItems || order.items).length - 1
+                        "
+                        class="mt-3"
+                      ></v-divider>
+                    </v-list-item>
+                  </v-list>
+                </v-card-text>
+              </v-card>
+            </v-col>
+
+            <!-- Order Summary & Delivery Info -->
+            <v-col cols="12" md="4">
+              <!-- Order Summary -->
+              <v-card elevation="4" rounded="lg" class="mb-4">
+                <v-card-title class="bg-accent white--text pa-4">
+                  <v-icon left color="white" class="me-2"
+                    >mdi-calculator</v-icon
+                  >
+                  ملخص الطلب
+                </v-card-title>
+
+                <v-card-text class="pa-4">
+                  <v-list class="transparent">
+                    <v-list-item>
+                      <v-list-item-title>المجموع الفرعي</v-list-item-title>
+                      <template v-slot:append>
+                        <span class="font-weight-bold"
+                          >{{
+                            formatPrice(order.subtotal || order.totalAmount)
+                          }}
+                          جنيه</span
+                        >
+                      </template>
+                    </v-list-item>
+
+                    <v-list-item v-if="order.deliveryFee">
+                      <v-list-item-title>رسوم التوصيل</v-list-item-title>
+                      <template v-slot:append>
+                        <span class="font-weight-bold"
+                          >{{ formatPrice(order.deliveryFee) }} جنيه</span
+                        >
+                      </template>
+                    </v-list-item>
+
+                    <v-list-item v-if="order.tax">
+                      <v-list-item-title>الضرائب</v-list-item-title>
+                      <template v-slot:append>
+                        <span class="font-weight-bold"
+                          >{{ formatPrice(order.tax) }} جنيه</span
+                        >
+                      </template>
+                    </v-list-item>
+
+                    <v-list-item v-if="order.discount && order.discount > 0">
+                      <v-list-item-title class="text-success"
+                        >الخصم</v-list-item-title
+                      >
+                      <template v-slot:append>
+                        <span class="font-weight-bold text-success"
+                          >-{{ formatPrice(order.discount) }} جنيه</span
+                        >
+                      </template>
+                    </v-list-item>
+
+                    <v-list-item v-if="order.cashback && order.cashback > 0">
+                      <v-list-item-title class="text-success">
+                        <v-icon size="16" color="success" class="me-1"
+                          >mdi-cash-refund</v-icon
+                        >
+                        الكاش باك
+                      </v-list-item-title>
+                      <template v-slot:append>
+                        <span class="font-weight-bold text-success"
+                          >+{{ formatPrice(order.cashback) }} جنيه</span
+                        >
+                      </template>
+                    </v-list-item>
+
+                    <v-divider class="my-3"></v-divider>
+
+                    <v-list-item class="bg-accent-lighten-5 rounded">
+                      <v-list-item-title class="text-h6 font-weight-bold"
+                        >الإجمالي النهائي</v-list-item-title
+                      >
+                      <template v-slot:append>
+                        <span class="text-h6 font-weight-bold text-accent"
+                          >{{ formatPrice(order.totalAmount) }} جنيه
+                        </span>
+                      </template>
+                    </v-list-item>
+                  </v-list>
+                </v-card-text>
+              </v-card>
+
+              <!-- Delivery Information -->
+              <v-card elevation="4" rounded="lg" class="mb-4">
+                <v-card-title class="bg-info white--text pa-4">
+                  <v-icon left color="white" class="me-2"
+                    >mdi-map-marker</v-icon
+                  >
+                  معلومات التوصيل
+                </v-card-title>
+
+                <v-card-text class="pa-4">
+                  <v-list class="transparent">
+                    <v-list-item v-if="order.customerName">
+                      <v-list-item-title>
+                        <v-icon size="18" class="me-2">mdi-account</v-icon>
+                        الاسم
+                      </v-list-item-title>
+                      <v-list-item-subtitle class="mt-1">{{
+                        order.customerName
+                      }}</v-list-item-subtitle>
+                    </v-list-item>
+
+                    <v-list-item v-if="order.customerPhone">
+                      <v-list-item-title>
+                        <v-icon size="18" class="me-2">mdi-phone</v-icon>
+                        رقم الهاتف
+                      </v-list-item-title>
+                      <v-list-item-subtitle class="mt-1">{{
+                        order.customerPhone
+                      }}</v-list-item-subtitle>
+                    </v-list-item>
+
+                    <v-list-item v-if="order.deliveryAddress">
+                      <v-list-item-title>
+                        <v-icon size="18" class="me-2"
+                          >mdi-home-map-marker</v-icon
+                        >
+                        عنوان التوصيل
+                      </v-list-item-title>
+                      <v-list-item-subtitle class="mt-1">{{
+                        order.deliveryAddress
+                      }}</v-list-item-subtitle>
+                    </v-list-item>
+
+                    <v-list-item v-if="order.notes">
+                      <v-list-item-title>
+                        <v-icon size="18" class="me-2">mdi-note-text</v-icon>
+                        ملاحظات
+                      </v-list-item-title>
+                      <v-list-item-subtitle class="mt-1">{{
+                        order.notes
+                      }}</v-list-item-subtitle>
+                    </v-list-item>
+                  </v-list>
+                </v-card-text>
+              </v-card>
+            </v-col>
+          </v-row>
+
+          <!-- Action Buttons -->
+          <v-row justify="center" class="mb-6">
+            <v-col cols="12" class="text-center">
+              <v-btn
+                color="accent"
+                size="large"
+                rounded="pill"
+                elevation="4"
+                class="me-3 mb-2"
+                @click="printOrder"
+              >
+                <v-icon left>mdi-printer</v-icon>
+                طباعة الطلب
+              </v-btn>
+
+              <v-btn
+                color="info"
+                variant="outlined"
+                size="large"
+                rounded="pill"
+                class="me-3 mb-2"
+                :to="'/orders'"
+              >
+                <v-icon left>mdi-format-list-bulleted</v-icon>
+                طلباتي
+              </v-btn>
+
+              <v-btn
+                color="primary"
+                variant="outlined"
+                size="large"
+                rounded="pill"
+                class="mb-2"
+                :to="'/'"
+              >
+                <v-icon left>mdi-home</v-icon>
+                الصفحة الرئيسية
+              </v-btn>
+            </v-col>
+          </v-row>
+
+          <!-- Additional Information -->
+          <v-row>
+            <v-col cols="12" md="6">
+              <v-card elevation="2" rounded="lg" height="100%">
+                <v-card-title class="bg-success white--text pa-4">
+                  <v-icon left color="white" class="me-2"
+                    >mdi-information</v-icon
+                  >
+                  معلومات مهمة
+                </v-card-title>
+
+                <v-card-text class="pa-4">
+                  <v-list class="transparent">
+                    <v-list-item>
+                      <template v-slot:prepend>
+                        <v-icon color="success" size="20"
+                          >mdi-check-circle</v-icon
+                        >
+                      </template>
+                      <v-list-item-title class="text-body-2">
+                        تمتع بفرصة الحصول علي كاش باك غير مسبوق
+                      </v-list-item-title>
+                    </v-list-item>
+
+                    <v-list-item>
+                      <template v-slot:prepend>
+                        <v-icon color="success" size="20"
+                          >mdi-check-circle</v-icon
+                        >
+                      </template>
+                      <v-list-item-title class="text-body-2"
+                        >التوصيل خلال 2-5 أيام عمل</v-list-item-title
+                      >
+                    </v-list-item>
+
+                    <!-- <v-list-item>
+                      <template v-slot:prepend>
+                        <v-icon color="success" size="20"
+                          >mdi-check-circle</v-icon
+                        >
+                      </template>
+                      <v-list-item-title class="text-body-2"
+                        >إمكانية إرجاع المنتج خلال 14 يوم</v-list-item-title
+                      >
+                    </v-list-item> -->
+
+                    <v-list-item>
+                      <template v-slot:prepend>
+                        <v-icon color="success" size="20"
+                          >mdi-check-circle</v-icon
+                        >
+                      </template>
+                      <v-list-item-title class="text-body-2"
+                        >ضمان جودة المنتج 100%</v-list-item-title
+                      >
+                    </v-list-item>
+                  </v-list>
+                </v-card-text>
+              </v-card>
+            </v-col>
+
+            <v-col cols="12" md="6">
+              <v-card elevation="2" rounded="lg" height="100%">
+                <v-card-title class="bg-warning white--text pa-4">
+                  <v-icon left color="white" class="me-2"
+                    >mdi-phone-in-talk</v-icon
+                  >
+                  تحتاج مساعدة؟
+                </v-card-title>
+
+                <v-card-text class="pa-4">
+                  <v-list class="transparent">
+                    <v-list-item>
+                      <template v-slot:prepend>
+                        <v-icon color="warning" size="20">mdi-whatsapp</v-icon>
+                      </template>
+                      <v-list-item-title>
+                        <span class="text-body-2">واتساب: </span>
+                        <a
+                          href="tel:+201234567890"
+                          class="text-accent font-weight-bold"
+                          >+20 123 456 7890</a
+                        >
+                      </v-list-item-title>
+                    </v-list-item>
+
+                    <v-list-item>
+                      <template v-slot:prepend>
+                        <v-icon color="warning" size="20">mdi-email</v-icon>
+                      </template>
+                      <v-list-item-title>
+                        <span class="text-body-2">البريد الإلكتروني: </span>
+                        <a
+                          href="mailto:support@zosser.com"
+                          class="text-accent font-weight-bold"
+                          >support@zosser.com</a
+                        >
+                      </v-list-item-title>
+                    </v-list-item>
+
+                    <v-list-item>
+                      <template v-slot:prepend>
+                        <v-icon color="warning" size="20"
+                          >mdi-clock-outline</v-icon
+                        >
+                      </template>
+                      <v-list-item-title class="text-body-2"
+                        >ساعات العمل: 9 صباحاً - 9 مساءً</v-list-item-title
+                      >
+                    </v-list-item>
+                  </v-list>
+                </v-card-text>
+              </v-card>
+            </v-col>
+          </v-row>
+        </v-col>
+      </v-row>
     </div>
-  </div>
+
+    <!-- Error State -->
+    <v-row v-else justify="center" align="center" class="error-section">
+      <v-col cols="12" sm="8" md="6">
+        <v-card elevation="8" rounded="xl" class="text-center">
+          <v-card-text class="pa-8">
+            <v-avatar size="80" color="error" class="mb-4">
+              <v-icon size="40" color="white">mdi-alert-circle</v-icon>
+            </v-avatar>
+            <h2 class="text-h5 text-error font-weight-bold mb-4">
+              لم يتم العثور على الطلب
+            </h2>
+            <p class="text-body-1 text-medium-emphasis mb-6">
+              الطلب المطلوب غير موجود أو تم حذفه. يرجى التأكد من رقم الطلب
+              والمحاولة مرة أخرى.
+            </p>
+            <v-btn
+              color="accent"
+              size="large"
+              rounded="pill"
+              elevation="4"
+              :to="'/'"
+            >
+              <v-icon left>mdi-home</v-icon>
+              العودة للصفحة الرئيسية
+            </v-btn>
+          </v-card-text>
+        </v-card>
+      </v-col>
+    </v-row>
+  </v-container>
 </template>
 
 <script>
@@ -234,16 +778,16 @@ export default {
       return statusMap[status] || status;
     },
 
-    getStatusClass(status) {
-      const classMap = {
-        pending: "pending",
-        confirmed: "confirmed",
-        preparing: "preparing",
-        shipped: "shipped",
-        delivered: "delivered",
-        cancelled: "cancelled",
+    getStatusColor(status) {
+      const colorMap = {
+        pending: "warning",
+        confirmed: "info",
+        preparing: "purple",
+        shipped: "primary",
+        delivered: "success",
+        cancelled: "error",
       };
-      return classMap[status] || "";
+      return colorMap[status] || "grey";
     },
 
     getPaymentMethodText(method) {
@@ -264,408 +808,190 @@ export default {
 </script>
 
 <style scoped>
-/* أنماط CSS تبقى كما هي بدون تغيير */
-</style>
-
-<style scoped>
 .order-confirmation-page {
-  background-color: #f8f9fa;
   min-height: 80vh;
-  padding: 3rem 0;
-  direction: rtl;
+  background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);
 }
 
-.container {
-  max-width: 1000px;
-  margin: 0 auto;
-  padding: 0 1.5rem;
+.loading-section,
+.error-section {
+  min-height: 60vh;
 }
 
-.loading-state,
-.error-state {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  min-height: 40vh;
-  text-align: center;
+.success-card {
+  background: linear-gradient(135deg, #ffffff 0%, #f8f9fa 100%);
+  border: 1px solid rgba(173, 142, 53, 0.1);
 }
 
-.spinner {
-  width: 50px;
-  height: 50px;
-  border: 5px solid #f3f3f3;
-  border-top: 5px solid #ad8e35;
-  border-radius: 50%;
-  animation: spin 1s linear infinite;
-  margin-bottom: 1rem;
-}
-
-@keyframes spin {
-  0% {
-    transform: rotate(0deg);
-  }
-  100% {
-    transform: rotate(360deg);
-  }
-}
-
-.success-section {
-  text-align: center;
-  background: white;
-  border-radius: 20px;
-  padding: 3rem 2rem;
-  margin-bottom: 2rem;
-  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.08);
-}
-
-.success-icon {
-  font-size: 4rem;
-  margin-bottom: 1rem;
-}
-
-.success-title {
-  font-size: 2.5rem;
-  font-weight: 800;
-  color: #27ae60;
-  margin-bottom: 1rem;
-}
-
-.success-message {
-  font-size: 1.2rem;
-  color: #666;
-  line-height: 1.6;
-  max-width: 600px;
-  margin: 0 auto;
-}
-
-.order-details-card {
-  background: white;
-  border-radius: 20px;
-  padding: 2rem;
-  margin-bottom: 2rem;
-  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.08);
-}
-
-.section-title {
-  font-size: 1.8rem;
-  font-weight: 700;
-  color: #333;
-  margin-bottom: 1.5rem;
-  text-align: center;
-  border-bottom: 2px solid #ad8e35;
-  padding-bottom: 1rem;
-}
-
-.order-info-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
-  gap: 1rem;
-  margin-bottom: 2rem;
-}
-
-.info-item {
-  display: flex;
-  justify-content: space-between;
-  padding: 1rem;
-  background: #f8f9fa;
-  border-radius: 10px;
-}
-
-.label {
-  font-weight: 600;
-  color: #666;
-}
-
-.value {
-  font-weight: 700;
-  color: #333;
-}
-
-.status {
-  padding: 0.3rem 0.8rem;
-  border-radius: 20px;
-  font-size: 0.9rem;
-  color: white;
-}
-
-.status.pending {
-  background: #f39c12;
-}
-.status.confirmed {
-  background: #3498db;
-}
-.status.preparing {
-  background: #9b59b6;
-}
-.status.shipped {
-  background: #2980b9;
-}
-.status.delivered {
-  background: #27ae60;
-}
-.status.cancelled {
-  background: #e74c3c;
-}
-
-.delivery-info,
-.order-items {
-  margin-bottom: 2rem;
-}
-
-.delivery-info h3,
-.order-items h3 {
-  font-size: 1.4rem;
-  font-weight: 700;
-  color: #333;
-  margin-bottom: 1rem;
-  border-bottom: 1px solid #e0e0e0;
-  padding-bottom: 0.5rem;
-}
-
-.delivery-details p {
-  margin-bottom: 0.5rem;
-  font-size: 1.1rem;
-  color: #555;
-}
-
-.items-list {
-  display: flex;
-  flex-direction: column;
-  gap: 1rem;
-}
-
-.order-item {
-  display: flex;
-  align-items: center;
-  gap: 1rem;
-  padding: 1rem;
-  border: 1px solid #e0e0e0;
-  border-radius: 10px;
-}
-
-.item-image {
-  width: 80px;
-  height: 80px;
-  border-radius: 8px;
-  object-fit: cover;
-  background-color: #f0f0f0;
-}
-
-.item-details {
-  flex-grow: 1;
-}
-
-.item-name {
-  font-size: 1.2rem;
-  font-weight: 600;
-  color: #333;
-  margin-bottom: 0.5rem;
-}
-
-.item-quantity {
-  font-size: 1rem;
-  color: #666;
-  margin-bottom: 0.3rem;
-}
-
-.item-price {
-  font-size: 1rem;
-  color: #ad8e35;
-  font-weight: 600;
-}
-
-.item-total {
-  font-size: 1.2rem;
-  font-weight: 700;
-  color: #333;
-}
-
-.order-summary {
-  border-top: 2px solid #e0e0e0;
-  padding-top: 1rem;
-}
-
-.summary-row {
-  display: flex;
-  justify-content: space-between;
-  font-size: 1.1rem;
-  color: #555;
-  margin-bottom: 0.5rem;
-}
-
-.summary-row.cashback {
-  color: #27ae60;
-  font-weight: 600;
-}
-
-.summary-row.total {
-  font-size: 1.4rem;
-  font-weight: 700;
-  color: #333;
-  border-top: 1px solid #e0e0e0;
-  padding-top: 1rem;
-  margin-top: 1rem;
-}
-
-.actions-section {
-  display: flex;
-  justify-content: center;
-  gap: 1rem;
-  margin-bottom: 2rem;
-  flex-wrap: wrap;
-}
-
-.btn {
-  padding: 1rem 2rem;
-  border-radius: 50px;
-  font-size: 1.1rem;
-  font-weight: 700;
-  cursor: pointer;
-  transition: all 0.3s ease;
-  border: none;
-  text-align: center;
-  text-decoration: none;
-  display: inline-block;
-}
-
-.btn-primary {
-  background: linear-gradient(45deg, #ad8e35, #d4af37);
-  color: white;
-}
-
-.btn-primary:hover {
-  transform: translateY(-3px);
-  box-shadow: 0 10px 30px rgba(173, 142, 53, 0.3);
-}
-
-.btn-secondary {
-  background: #3498db;
-  color: white;
-}
-
-.btn-secondary:hover {
-  background: #2980b9;
-  transform: translateY(-3px);
-}
-
-.btn-outline {
-  background: white;
-  color: #ad8e35;
-  border: 2px solid #ad8e35;
-}
-
-.btn-outline:hover {
-  background: #ad8e35;
-  color: white;
-  transform: translateY(-3px);
-}
-
-.additional-info {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
-  gap: 1.5rem;
-}
-
-.info-card {
-  background: white;
-  border-radius: 15px;
-  padding: 1.5rem;
-  box-shadow: 0 5px 20px rgba(0, 0, 0, 0.08);
-}
-
-.info-card h4 {
-  font-size: 1.3rem;
-  font-weight: 700;
-  color: #ad8e35;
-  margin-bottom: 1rem;
-}
-
-.info-card ul {
-  list-style: none;
-  padding: 0;
-}
-
-.info-card li {
-  padding: 0.5rem 0;
-  border-bottom: 1px solid #f0f0f0;
-  color: #555;
-}
-
-.info-card li:last-child {
-  border-bottom: none;
-}
-
-.info-card li::before {
-  content: "✓";
-  color: #27ae60;
-  font-weight: bold;
-  margin-left: 0.5rem;
-}
-
-.error-state {
-  background: white;
-  border-radius: 20px;
-  padding: 3rem 2rem;
-  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.08);
-}
-
-.error-icon {
-  font-size: 4rem;
-  margin-bottom: 1rem;
-}
-
-.error-state h2 {
-  font-size: 2rem;
-  color: #e74c3c;
-  margin-bottom: 1rem;
-}
-
-.error-state p {
-  font-size: 1.2rem;
-  color: #666;
-  margin-bottom: 2rem;
-}
-
-@media (max-width: 768px) {
-  .order-info-grid {
-    grid-template-columns: 1fr;
-  }
-
-  .order-item {
-    flex-direction: column;
-    text-align: center;
-  }
-
-  .actions-section {
-    flex-direction: column;
-    align-items: center;
-  }
-
-  .btn {
-    width: 100%;
-    max-width: 300px;
-  }
-
-  .container {
-    padding: 0 1rem;
-  }
-}
-
+/* تحسينات للطباعة */
 @media print {
-  .actions-section {
-    display: none;
+  .v-btn,
+  .v-app-bar,
+  .v-footer {
+    display: none !important;
   }
 
   .order-confirmation-page {
-    background: white;
+    background: white !important;
   }
 
-  .success-section,
-  .order-details-card,
-  .info-card {
-    box-shadow: none;
-    border: 1px solid #ddd;
+  .v-card {
+    box-shadow: none !important;
+    border: 1px solid #ddd !important;
   }
+
+  .bg-accent,
+  .bg-info,
+  .bg-success,
+  .bg-warning {
+    background-color: #f5f5f5 !important;
+    color: #333 !important;
+  }
+}
+
+/* تحسينات للشاشات الصغيرة */
+@media (max-width: 600px) {
+  .v-card-title {
+    font-size: 1.1rem !important;
+    padding: 12px 16px !important;
+  }
+
+  .text-h4 {
+    font-size: 1.8rem !important;
+  }
+
+  .text-h6 {
+    font-size: 1.1rem !important;
+  }
+}
+
+/* تحسين ألوان Vuetify للهوية البصرية */
+.bg-accent {
+  background-color: #ad8e35 !important;
+}
+
+.bg-accent-lighten-5 {
+  background-color: rgba(173, 142, 53, 0.05) !important;
+}
+
+.text-accent {
+  color: #ad8e35 !important;
+}
+
+/* تحسين تباعد العناصر */
+.v-list-item {
+  padding: 8px 16px !important;
+}
+
+.v-list-item__prepend {
+  margin-inline-end: 12px !important;
+}
+
+/* تحسين شكل الشيبس */
+.v-chip {
+  font-weight: 600 !important;
+}
+
+/* تحسين الأزرار */
+.v-btn {
+  text-transform: none !important;
+  letter-spacing: normal !important;
+  font-weight: 600 !important;
+}
+
+.v-btn:hover {
+  transform: translateY(-2px);
+  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+/* تحسين الصور */
+.v-avatar .v-img {
+  border-radius: 8px;
+}
+
+/* تحسين التباعد في البطاقات */
+.v-card-text {
+  line-height: 1.6;
+}
+
+/* تحسين الألوان للروابط */
+a {
+  text-decoration: none;
+  transition: color 0.3s ease;
+}
+
+a:hover {
+  color: #d4af37 !important;
+}
+
+/* تحسين مؤشر التحميل */
+.v-progress-circular {
+  margin: 20px;
+}
+
+/* تحسين الفاصل */
+.v-divider {
+  opacity: 0.3;
+}
+
+/* تحسين العناوين */
+.v-card-title {
+  font-weight: 700 !important;
+  letter-spacing: 0.5px;
+}
+
+/* تحسين للشاشات المتوسطة */
+@media (max-width: 960px) {
+  .v-container {
+    padding: 12px !important;
+  }
+
+  .v-card-text {
+    padding: 16px !important;
+  }
+
+  .success-card .v-card-text {
+    padding: 24px 16px !important;
+  }
+}
+
+/* تحسين للشاشات الكبيرة */
+@media (min-width: 1264px) {
+  .v-container {
+    max-width: 1200px;
+  }
+}
+
+/* تحسين الانتقالات */
+.v-card,
+.v-btn,
+.v-chip {
+  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1) !important;
+}
+
+/* تحسين الظلال */
+.v-card {
+  transition: box-shadow 0.3s cubic-bezier(0.4, 0, 0.2, 1) !important;
+}
+
+.v-card:hover {
+  box-shadow: 0 8px 25px rgba(0, 0, 0, 0.15) !important;
+}
+
+/* تحسين الألوان الثانوية */
+.text-medium-emphasis {
+  color: rgba(0, 0, 0, 0.6) !important;
+}
+
+/* تحسين الخطوط العربية */
+.v-application {
+  font-family: "Segoe UI", "Roboto", "Arial", "Tahoma", sans-serif;
+}
+
+/* تحسين المساحات البيضاء */
+.v-list-item-title,
+.v-list-item-subtitle {
+  white-space: normal !important;
+  line-height: 1.5 !important;
 }
 </style>

@@ -1,397 +1,677 @@
 <template>
   <div class="checkout-page">
     <!-- Header الفخم -->
-    <div class="checkout-header">
-      <div class="container">
-        <div class="header-content">
-          <h1 class="page-title">
-            <span class="icon">✨</span>
-            إتمام عملية الشراء
-            <span class="icon">✨</span>
-          </h1>
-          <p class="page-subtitle">
-            خطوة واحدة تفصلك عن الحصول على منتجك المميز
-          </p>
-        </div>
-      </div>
-    </div>
+    <v-container fluid class="checkout-header pa-0">
+      <v-row no-gutters>
+        <v-col cols="12">
+          <div class="header-content text-center">
+            <h1 class="page-title text-white">
+              <v-icon size="large" class="ms-3">mdi-star-circle</v-icon>
+              إتمام عملية الشراء
+              <v-icon size="large" class="me-3">mdi-star-circle</v-icon>
+            </h1>
+            <p class="page-subtitle text-white text-opacity-90">
+              خطوة واحدة تفصلك عن الحصول على منتجك المميز
+            </p>
+          </div>
+        </v-col>
+      </v-row>
+    </v-container>
 
-    <div class="container">
+    <v-container class="mt-6" style="max-width: 1400px">
       <!-- Loading State -->
-      <div v-if="isLoading" class="loading-state">
-        <div class="elegant-spinner">
-          <div class="spinner-ring"></div>
-          <div class="spinner-ring"></div>
-          <div class="spinner-ring"></div>
-        </div>
-        <p class="loading-text">جاري تحميل بيانات المنتج...</p>
-      </div>
+      <v-row v-if="isLoading" justify="center" class="my-12">
+        <v-col cols="12" class="text-center">
+          <v-progress-circular
+            indeterminate
+            size="80"
+            width="6"
+            color="accent"
+            class="mb-6"
+          ></v-progress-circular>
+          <h3 class="text-h5 text-grey-darken-1">
+            جاري تحميل بيانات المنتج...
+          </h3>
+        </v-col>
+      </v-row>
 
       <!-- Error State -->
-      <div v-else-if="error" class="error-state">
-        <div class="error-icon">⚠️</div>
-        <h2>عذراً، حدث خطأ!</h2>
-        <p>{{ error }}</p>
-        <button @click="loadProductData" class="retry-btn">
-          المحاولة مرة أخرى
-        </button>
-      </div>
+      <v-row v-else-if="error" justify="center" class="my-12">
+        <v-col cols="12" md="8" lg="6">
+          <v-alert
+            type="error"
+            variant="tonal"
+            border="start"
+            elevation="4"
+            rounded="lg"
+            class="text-center pa-8"
+          >
+            <template v-slot:prepend>
+              <v-icon size="x-large">mdi-alert-circle</v-icon>
+            </template>
+            <v-alert-title class="text-h5 mb-3">عذراً، حدث خطأ!</v-alert-title>
+            <div class="text-body-1 mb-4">{{ error }}</div>
+            <v-btn
+              @click="loadCheckoutData"
+              color="error"
+              variant="flat"
+              size="large"
+              rounded="pill"
+              prepend-icon="mdi-refresh"
+            >
+              المحاولة مرة أخرى
+            </v-btn>
+          </v-alert>
+        </v-col>
+      </v-row>
 
-      <!-- Main Content -->
-      <div v-else-if="product" class="checkout-content">
-        <!-- Product Preview Card -->
-        <div class="product-preview-card">
-          <div class="product-showcase">
-            <div class="product-image-container">
-              <img
-                :src="getProductImage()"
-                @error="handleImageError"
-                alt="صورة المنتج"
-                class="product-image"
-              />
-              <div class="image-overlay">
-                <div class="product-badge">منتج مميز</div>
-              </div>
-            </div>
-
-            <div class="product-summary">
-              <h3 class="product-name">{{ product.name }}</h3>
-              <p class="product-description">{{ product.description }}</p>
-
-              <div class="product-details">
-                <div class="detail-item">
-                  <span class="detail-label">اللون:</span>
-                  <span class="detail-value">{{
-                    product.color || "غير محدد"
-                  }}</span>
-                </div>
-                <div class="detail-item">
-                  <span class="detail-label">المقاس:</span>
-                  <span class="detail-value">{{
-                    product.size || "غير محدد"
-                  }}</span>
-                </div>
-                <div class="detail-item">
-                  <span class="detail-label">الماركة:</span>
-                  <span class="detail-value">{{ product.brandName }}</span>
-                </div>
-              </div>
-
-              <div class="pricing-info">
-                <div class="price-row main-price">
-                  <span class="price-label">السعر:</span>
-                  <span class="price-value"
-                    >{{ formatPrice(Math.round(product.price)) }} جنيه</span
+      <!-- Main Content - Centered -->
+      <v-row v-else-if="product" justify="center" class="checkout-content">
+        <v-col cols="12" md="11" lg="10" xl="8">
+          <v-row class="flex-md-row-reverse">
+            <!-- Order Form -->
+            <v-col cols="12" lg="7" xl="8">
+              <v-card elevation="8" rounded="xl" class="order-form-card">
+                <v-card-title class="pa-6 pb-0">
+                  <h2
+                    class="text-h4 font-weight-bold text-primary d-flex align-center justify-center w-100"
                   >
-                </div>
-                <div class="price-row cashback" v-if="product.cashback > 0">
-                  <span class="price-label">كاش باك:</span>
-                  <span class="price-value"
-                    >{{ formatPrice(Math.round(product.cashback)) }} جنيه</span
-                  >
-                </div>
-                <div class="price-row shipping">
-                  <span class="price-label">الشحن:</span>
-                  <span class="price-value">مجاني</span>
-                </div>
-                <div class="price-row total">
-                  <span class="price-label">الإجمالي:</span>
-                  <span class="price-value"
-                    >{{ formatPrice(Math.round(totalAmount)) }} جنيه</span
-                  >
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
+                    معلومات التوصيل
+                    <v-icon size="large" class="ms-3"
+                      >mdi-clipboard-list</v-icon
+                    >
+                  </h2>
+                </v-card-title>
 
-        <!-- Order Form -->
-        <div class="order-form-card">
-          <h2 class="form-title">
-            <span class="form-icon">📋</span>
-            معلومات التوصيل
-          </h2>
-
-          <form @submit.prevent="processOrder" class="elegant-form">
-            <!-- Personal Info Section -->
-            <div class="form-section">
-              <h3 class="section-header">المعلومات الشخصية</h3>
-
-              <div class="input-group">
-                <div class="input-container">
-                  <label for="contactName" class="input-label">
-                    <span class="label-icon">👤</span>
-                    اسم جهة الاتصال
-                    <span class="required">*</span>
-                  </label>
-                  <input
-                    type="text"
-                    id="contactName"
-                    v-model="orderData.contactName"
-                    :class="['elegant-input', { error: errors.contactName }]"
-                    placeholder="أدخل الاسم الكامل"
-                    maxlength="150"
-                    required
-                  />
-                  <div v-if="errors.contactName" class="error-message">
-                    {{ errors.contactName }}
-                  </div>
-                </div>
-
-                <div class="input-container">
-                  <label for="phoneNumber" class="input-label">
-                    <span class="label-icon">📱</span>
-                    رقم الهاتف
-                    <span class="required">*</span>
-                  </label>
-                  <input
-                    type="tel"
-                    id="phoneNumber"
-                    v-model="orderData.phoneNumber"
-                    :class="['elegant-input', { error: errors.phoneNumber }]"
-                    placeholder="01xxxxxxxxx"
-                    maxlength="20"
-                    required
-                  />
-                  <div v-if="errors.phoneNumber" class="error-message">
-                    {{ errors.phoneNumber }}
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            <!-- Address Section -->
-            <div class="form-section">
-              <h3 class="section-header">عنوان التوصيل</h3>
-
-              <div class="input-container">
-                <label for="addressLine1" class="input-label">
-                  <span class="label-icon">🏠</span>
-                  العنوان التفصيلي
-                  <span class="required">*</span>
-                </label>
-                <input
-                  type="text"
-                  id="addressLine1"
-                  v-model="orderData.addressLine1"
-                  :class="['elegant-input', { error: errors.addressLine1 }]"
-                  placeholder="الشارع، رقم المبنى، الشقة"
-                  maxlength="200"
-                  required
-                />
-                <div v-if="errors.addressLine1" class="error-message">
-                  {{ errors.addressLine1 }}
-                </div>
-              </div>
-
-              <div class="input-container">
-                <label for="addressLine2" class="input-label">
-                  <span class="label-icon">📍</span>
-                  تفاصيل إضافية (اختياري)
-                </label>
-                <input
-                  type="text"
-                  id="addressLine2"
-                  v-model="orderData.addressLine2"
-                  class="elegant-input"
-                  placeholder="علامات مميزة، أقرب نقطة معروفة"
-                  maxlength="200"
-                />
-              </div>
-
-              <div class="input-group">
-                <div class="input-container">
-                  <label for="city" class="input-label">
-                    <span class="label-icon">🏙️</span>
-                    المدينة
-                    <span class="required">*</span>
-                  </label>
-                  <input
-                    type="text"
-                    id="city"
-                    v-model="orderData.city"
-                    :class="['elegant-input', { error: errors.city }]"
-                    placeholder="اسم المدينة"
-                    maxlength="100"
-                    required
-                  />
-                  <div v-if="errors.city" class="error-message">
-                    {{ errors.city }}
-                  </div>
-                </div>
-
-                <div class="input-container">
-                  <label for="state" class="input-label">
-                    <span class="label-icon">🗺️</span>
-                    المحافظة
-                    <span class="required">*</span>
-                  </label>
-                  <input
-                    type="text"
-                    id="state"
-                    v-model="orderData.state"
-                    :class="['elegant-input', { error: errors.state }]"
-                    placeholder="اسم المحافظة"
-                    maxlength="100"
-                    required
-                  />
-                  <div v-if="errors.state" class="error-message">
-                    {{ errors.state }}
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            <!-- Payment Section -->
-            <div class="form-section">
-              <h3 class="section-header">اختر طريقة الدفع</h3>
-
-              <div class="payment-methods">
-                <!-- ZosserWallet Option -->
-                <label
-                  for="zosser_wallet"
-                  :class="[
-                    'payment-card',
-                    {
-                      active: selectedPaymentMethod === 'ZosserWallet',
-                      disabled:
-                        walletBalance !== null && walletBalance < totalAmount,
-                    },
-                  ]"
-                >
-                  <input
-                    type="radio"
-                    id="zosser_wallet"
-                    value="ZosserWallet"
-                    v-model="selectedPaymentMethod"
-                    :disabled="
-                      walletBalance !== null && walletBalance < totalAmount
-                    "
-                  />
-                  <div class="payment-content">
-                    <div class="payment-header">
-                      <div class="payment-icon wallet-icon">💳</div>
-                      <div class="payment-info">
-                        <h4 class="payment-title">ZosserWallet</h4>
-                        <p class="payment-description">
-                          ادفع من محفظتك الإلكترونية بأمان تام
-                        </p>
-                      </div>
-                      <div class="payment-status">
-                        <div
-                          v-if="walletBalance === null"
-                          class="loading-balance"
-                        >
-                          <div class="mini-spinner"></div>
-                        </div>
-                        <div
-                          v-else-if="walletBalance >= totalAmount"
-                          class="available-badge"
-                        >
-                          متاح
-                        </div>
-                        <div v-else class="insufficient-badge">
-                          رصيد غير كافي
-                        </div>
-                      </div>
-                    </div>
-                    <div class="wallet-details" v-if="walletBalance !== null">
-                      <div class="balance-info">
-                        <span class="balance-label">الرصيد المتاح:</span>
-                        <span class="balance-amount"
-                          >{{ formatPrice(walletBalance) }} جنيه</span
-                        >
-                      </div>
-                      <div
-                        v-if="walletBalance < totalAmount"
-                        class="insufficient-warning"
+                <v-card-text class="pa-6">
+                  <v-form @submit.prevent="processOrder" ref="orderForm">
+                    <!-- Personal Info Section -->
+                    <div class="form-section mb-8">
+                      <h3
+                        class="text-h5 font-weight-bold text-secondary mb-4 section-header text-right"
                       >
-                        نحتاج إلى
-                        {{ formatPrice(totalAmount - walletBalance) }} جنيه
-                        إضافي
+                        المعلومات الشخصية
+                        <v-icon class="ms-2">mdi-account</v-icon>
+                      </h3>
+
+                      <v-row>
+                        <v-col cols="12" md="6">
+                          <v-text-field
+                            v-model="orderData.contactName"
+                            label="اسم جهة الاتصال"
+                            prepend-inner-icon="mdi-account"
+                            placeholder="أدخل الاسم الكامل"
+                            variant="outlined"
+                            color="accent"
+                            maxlength="150"
+                            counter="150"
+                            :error-messages="errors.contactName"
+                            required
+                            class="elegant-input rtl-input"
+                            hide-details="auto"
+                            dir="rtl"
+                          ></v-text-field>
+                        </v-col>
+
+                        <v-col cols="12" md="6">
+                          <v-text-field
+                            v-model="orderData.phoneNumber"
+                            label="رقم الهاتف"
+                            prepend-inner-icon="mdi-phone"
+                            placeholder="01xxxxxxxxx"
+                            variant="outlined"
+                            color="accent"
+                            maxlength="20"
+                            :error-messages="errors.phoneNumber"
+                            required
+                            class="elegant-input rtl-input"
+                            hide-details="auto"
+                            dir="rtl"
+                          ></v-text-field>
+                        </v-col>
+                      </v-row>
+                    </div>
+
+                    <!-- Address Section -->
+                    <div class="form-section mb-8">
+                      <h3
+                        class="text-h5 font-weight-bold text-secondary mb-4 section-header text-right"
+                      >
+                        عنوان التوصيل
+                        <v-icon class="ms-2">mdi-map-marker</v-icon>
+                      </h3>
+
+                      <v-row>
+                        <v-col cols="12">
+                          <v-text-field
+                            v-model="orderData.addressLine1"
+                            label="العنوان التفصيلي"
+                            prepend-inner-icon="mdi-home"
+                            placeholder="الشارع، رقم المبنى، الشقة"
+                            variant="outlined"
+                            color="accent"
+                            maxlength="200"
+                            counter="200"
+                            :error-messages="errors.addressLine1"
+                            required
+                            class="elegant-input rtl-input"
+                            hide-details="auto"
+                            dir="rtl"
+                          ></v-text-field>
+                        </v-col>
+
+                        <v-col cols="12">
+                          <v-text-field
+                            v-model="orderData.addressLine2"
+                            label="تفاصيل إضافية (اختياري)"
+                            prepend-inner-icon="mdi-map"
+                            placeholder="علامات مميزة، أقرب نقطة معروفة"
+                            variant="outlined"
+                            color="accent"
+                            maxlength="200"
+                            class="elegant-input rtl-input"
+                            hide-details="auto"
+                            dir="rtl"
+                          ></v-text-field>
+                        </v-col>
+
+                        <v-col cols="12" md="6">
+                          <v-text-field
+                            v-model="orderData.city"
+                            label="المدينة"
+                            prepend-inner-icon="mdi-city"
+                            placeholder="اسم المدينة"
+                            variant="outlined"
+                            color="accent"
+                            maxlength="100"
+                            :error-messages="errors.city"
+                            required
+                            class="elegant-input rtl-input"
+                            hide-details="auto"
+                            dir="rtl"
+                          ></v-text-field>
+                        </v-col>
+
+                        <v-col cols="12" md="6">
+                          <v-text-field
+                            v-model="orderData.state"
+                            label="المحافظة"
+                            prepend-inner-icon="mdi-map-marker-outline"
+                            placeholder="اسم المحافظة"
+                            variant="outlined"
+                            color="accent"
+                            maxlength="100"
+                            :error-messages="errors.state"
+                            required
+                            class="elegant-input rtl-input"
+                            hide-details="auto"
+                            dir="rtl"
+                          ></v-text-field>
+                        </v-col>
+                      </v-row>
+                    </div>
+
+                    <!-- Payment Section -->
+                    <div class="form-section mb-6">
+                      <h3
+                        class="text-h5 font-weight-bold text-secondary mb-4 section-header text-right"
+                      >
+                        اختر طريقة الدفع
+                        <v-icon class="ms-2">mdi-credit-card</v-icon>
+                      </h3>
+
+                      <v-radio-group
+                        v-model="selectedPaymentMethod"
+                        class="payment-methods"
+                        hide-details
+                      >
+                        <!-- ZosserWallet Option -->
+                        <v-card
+                          :class="[
+                            'payment-card ma-2',
+                            {
+                              'payment-card-active':
+                                selectedPaymentMethod === 'ZosserWallet',
+                              'payment-card-disabled':
+                                walletBalance !== null &&
+                                walletBalance < totalAmount,
+                            },
+                          ]"
+                          elevation="2"
+                          rounded="xl"
+                          @click="selectPaymentMethod('ZosserWallet')"
+                        >
+                          <v-card-text class="pa-4">
+                            <div
+                              class="d-flex align-center payment-option-content"
+                            >
+                              <v-radio
+                                value="ZosserWallet"
+                                :disabled="
+                                  walletBalance !== null &&
+                                  walletBalance < totalAmount
+                                "
+                                color="accent"
+                                hide-details
+                              ></v-radio>
+
+                              <div class="payment-icon-container ms-4">
+                                <v-avatar size="60" color="info">
+                                  <v-icon size="30" color="white"
+                                    >mdi-wallet</v-icon
+                                  >
+                                </v-avatar>
+                              </div>
+
+                              <div
+                                class="flex-grow-1 text-right payment-option-details"
+                              >
+                                <h4
+                                  class="text-h6 font-weight-bold text-primary mb-1"
+                                >
+                                  محفظة زوسر
+                                </h4>
+                                <p class="text-body-2 text-grey-darken-1 mb-0">
+                                  ادفع من محفظتك الإلكترونية بأمان تام
+                                </p>
+                              </div>
+
+                              <div class="payment-status me-auto">
+                                <v-progress-circular
+                                  v-if="walletBalance === null"
+                                  indeterminate
+                                  size="24"
+                                  width="3"
+                                  color="accent"
+                                ></v-progress-circular>
+
+                                <v-chip
+                                  v-else-if="walletBalance >= totalAmount"
+                                  color="success"
+                                  variant="flat"
+                                  size="small"
+                                  prepend-icon="mdi-check"
+                                >
+                                  متاح
+                                </v-chip>
+
+                                <v-chip
+                                  v-else
+                                  color="error"
+                                  variant="flat"
+                                  size="small"
+                                  prepend-icon="mdi-close"
+                                >
+                                  رصيد غير كافي
+                                </v-chip>
+                              </div>
+                            </div>
+
+                            <!-- Wallet Details -->
+                            <div v-if="walletBalance !== null" class="mt-4">
+                              <v-divider class="mb-3"></v-divider>
+                              <div class="wallet-details">
+                                <div
+                                  class="d-flex justify-space-between align-center mb-2 wallet-detail-row"
+                                >
+                                  <span
+                                    class="text-body-2 font-weight-medium text-grey-darken-1 wallet-label"
+                                  >
+                                    <v-icon size="small" class="ms-2"
+                                      >mdi-cash</v-icon
+                                    >
+                                    الرصيد المتاح:
+                                  </span>
+                                  <span
+                                    class="text-body-1 font-weight-bold text-info wallet-balance"
+                                  >
+                                    {{ formatPrice(walletBalance) }} جنيه
+                                  </span>
+                                </div>
+
+                                <v-alert
+                                  v-if="walletBalance < totalAmount"
+                                  type="warning"
+                                  variant="tonal"
+                                  density="compact"
+                                  rounded="lg"
+                                  class="text-center"
+                                >
+                                  نحتاج إلى
+                                  {{ formatPrice(totalAmount - walletBalance) }}
+                                  جنيه إضافي
+                                </v-alert>
+                              </div>
+                            </div>
+                          </v-card-text>
+                        </v-card>
+
+                        <!-- Cash on Delivery Option -->
+                        <v-card
+                          :class="[
+                            'payment-card ma-2',
+                            {
+                              'payment-card-active':
+                                selectedPaymentMethod === 'CashOnDelivery',
+                            },
+                          ]"
+                          elevation="2"
+                          rounded="xl"
+                          @click="selectPaymentMethod('CashOnDelivery')"
+                        >
+                          <v-card-text class="pa-4">
+                            <div
+                              class="d-flex align-center payment-option-content"
+                            >
+                              <v-radio
+                                value="CashOnDelivery"
+                                color="accent"
+                                hide-details
+                              ></v-radio>
+
+                              <div class="payment-icon-container ms-4">
+                                <v-avatar size="60" color="success">
+                                  <v-icon size="30" color="white"
+                                    >mdi-cash</v-icon
+                                  >
+                                </v-avatar>
+                              </div>
+
+                              <div
+                                class="flex-grow-1 text-right payment-option-details"
+                              >
+                                <h4
+                                  class="text-h6 font-weight-bold text-primary mb-1"
+                                >
+                                  الدفع عند الاستلام
+                                </h4>
+                                <p class="text-body-2 text-grey-darken-1 mb-0">
+                                  ادفع نقداً عند وصول الطلب إليك
+                                </p>
+                              </div>
+
+                              <v-chip
+                                color="success"
+                                variant="flat"
+                                size="small"
+                                prepend-icon="mdi-check"
+                                class="me-auto"
+                              >
+                                متاح
+                              </v-chip>
+                            </div>
+
+                            <div class="mt-4">
+                              <v-divider class="mb-3"></v-divider>
+                              <v-alert
+                                type="info"
+                                variant="tonal"
+                                density="compact"
+                                rounded="lg"
+                                icon="mdi-truck"
+                                class="text-center"
+                              >
+                                يمكنك فحص المنتج قبل الدفع
+                              </v-alert>
+                            </div>
+                          </v-card-text>
+                        </v-card>
+                      </v-radio-group>
+
+                      <v-alert
+                        v-if="errors.paymentMethod"
+                        type="error"
+                        variant="tonal"
+                        density="compact"
+                        rounded="lg"
+                        class="mt-3"
+                      >
+                        {{ errors.paymentMethod }}
+                      </v-alert>
+                    </div>
+
+                    <!-- Submit Section -->
+                    <div class="submit-section text-center">
+                      <v-btn
+                        type="submit"
+                        :loading="isProcessing"
+                        :disabled="!canSubmitOrder"
+                        color="accent"
+                        size="x-large"
+                        variant="flat"
+                        rounded="pill"
+                        elevation="4"
+                        class="submit-btn px-12 py-3 mb-4"
+                      >
+                        <template v-slot:prepend>
+                          <v-icon size="large">mdi-cart-check</v-icon>
+                        </template>
+
+                        <span class="text-h6 font-weight-bold">
+                          {{
+                            isProcessing ? "جاري المعالجة..." : "تأكيد الطلب"
+                          }}
+                        </span>
+                      </v-btn>
+
+                      <div>
+                        <v-btn
+                          :to="'/'"
+                          variant="text"
+                          color="grey-darken-1"
+                          size="large"
+                          append-icon="mdi-arrow-left"
+                          class="back-link"
+                        >
+                          العودة للتسوق
+                        </v-btn>
                       </div>
                     </div>
-                  </div>
-                </label>
+                  </v-form>
+                </v-card-text>
+              </v-card>
+            </v-col>
 
-                <!-- Cash on Delivery Option -->
-                <label
-                  for="cash_on_delivery"
-                  :class="[
-                    'payment-card',
-                    { active: selectedPaymentMethod === 'CashOnDelivery' },
-                  ]"
-                >
-                  <input
-                    type="radio"
-                    id="cash_on_delivery"
-                    value="CashOnDelivery"
-                    v-model="selectedPaymentMethod"
-                  />
-                  <div class="payment-content">
-                    <div class="payment-header">
-                      <div class="payment-icon cod-icon">💰</div>
-                      <div class="payment-info">
-                        <h4 class="payment-title">الدفع عند الاستلام</h4>
-                        <p class="payment-description">
-                          ادفع نقداً عند وصول الطلب إليك
-                        </p>
-                      </div>
-                      <div class="payment-status">
-                        <div class="available-badge">متاح</div>
-                      </div>
-                    </div>
-                    <div class="cod-details">
-                      <div class="cod-info">
-                        <span class="cod-icon-small">🚚</span>
-                        <span>يمكنك فحص المنتج قبل الدفع</span>
-                      </div>
-                    </div>
-                  </div>
-                </label>
-              </div>
-
-              <div v-if="errors.paymentMethod" class="error-message">
-                {{ errors.paymentMethod }}
-              </div>
-            </div>
-
-            <!-- Submit Section -->
-            <div class="submit-section">
-              <button
-                type="submit"
-                :disabled="isProcessing || !canSubmitOrder"
-                class="submit-btn"
+            <!-- Product Preview Card -->
+            <v-col cols="12" lg="5" xl="4">
+              <v-card
+                elevation="8"
+                rounded="xl"
+                class="product-preview-card sticky-card"
               >
-                <span v-if="isProcessing" class="processing-text">
-                  <div class="mini-spinner"></div>
-                  جاري المعالجة...
-                </span>
-                <span v-else class="submit-text">
-                  <span class="submit-icon">🛍️</span>
-                  تأكيد الطلب
-                </span>
-              </button>
+                <!-- Product Image -->
+                <div class="position-relative">
+                  <v-img
+                    :src="getProductImage()"
+                    @error="handleImageError"
+                    alt="صورة المنتج"
+                    height="300"
+                    cover
+                    class="product-image"
+                  >
+                    <template v-slot:placeholder>
+                      <div
+                        class="d-flex align-center justify-center fill-height"
+                      >
+                        <v-progress-circular
+                          indeterminate
+                          color="accent"
+                          size="64"
+                        ></v-progress-circular>
+                      </div>
+                    </template>
+                  </v-img>
 
-              <router-link to="/" class="back-link">
-                <span class="back-icon">↩️</span>
-                العودة للتسوق
-              </router-link>
-            </div>
-          </form>
-        </div>
-      </div>
-    </div>
+                  <v-chip
+                    color="accent"
+                    variant="flat"
+                    size="large"
+                    class="product-badge"
+                    prepend-icon="mdi-star"
+                  >
+                    منتج مميز
+                  </v-chip>
+                </div>
 
-    <!-- Success/Error Notifications -->
-    <div v-if="notification.show" :class="['notification', notification.type]">
-      <div class="notification-content">
-        <span class="notification-icon">
-          {{ notification.type === "success" ? "✅" : "❌" }}
-        </span>
-        <span class="notification-text">{{ notification.message }}</span>
-      </div>
-    </div>
+                <v-card-text class="pa-6">
+                  <!-- Product Name -->
+                  <h3
+                    class="text-h5 font-weight-bold text-primary mb-3 text-right"
+                  >
+                    {{ product.name }}
+                  </h3>
+
+                  <!-- Product Description -->
+                  <p class="text-body-1 text-grey-darken-1 mb-4 text-right">
+                    {{ product.description }}
+                  </p>
+
+                  <!-- Product Details -->
+                  <v-card
+                    variant="tonal"
+                    color="surface"
+                    rounded="lg"
+                    class="mb-4"
+                  >
+                    <v-card-text class="pa-4">
+                      <v-row no-gutters>
+                        <v-col
+                          cols="12"
+                          class="d-flex justify-space-between align-center mb-2 product-detail-row"
+                        >
+                          <span
+                            class="text-body-2 font-weight-medium text-grey-darken-1 product-detail-label"
+                          >
+                            اللون:
+                            <v-icon size="small" class="ms-2"
+                              >mdi-palette</v-icon
+                            >
+                          </span>
+                          <span
+                            class="font-weight-bold text-primary product-detail-value"
+                          >
+                            {{ product.color || "غير محدد" }}
+                          </span>
+                        </v-col>
+
+                        <v-col
+                          cols="12"
+                          class="d-flex justify-space-between align-center mb-2 product-detail-row"
+                        >
+                          <span
+                            class="text-body-2 font-weight-medium text-grey-darken-1 product-detail-label"
+                          >
+                            المقاس:
+                            <v-icon size="small" class="ms-2"
+                              >mdi-resize</v-icon
+                            >
+                          </span>
+                          <span
+                            class="font-weight-bold text-primary product-detail-value"
+                          >
+                            {{ product.size || "غير محدد" }}
+                          </span>
+                        </v-col>
+
+                        <v-col
+                          cols="12"
+                          class="d-flex justify-space-between align-center product-detail-row"
+                        >
+                          <span
+                            class="text-body-2 font-weight-medium text-grey-darken-1 product-detail-label"
+                          >
+                            الماركة:
+                            <v-icon size="small" class="ms-2">mdi-tag</v-icon>
+                          </span>
+                          <span
+                            class="font-weight-bold text-primary product-detail-value"
+                          >
+                            {{ product.brandName }}
+                          </span>
+                        </v-col>
+                      </v-row>
+                    </v-card-text>
+                  </v-card>
+
+                  <!-- Pricing Info -->
+                  <v-divider class="mb-4"></v-divider>
+
+                  <div class="pricing-section">
+                    <div
+                      class="d-flex justify-space-between align-center mb-2 pricing-row"
+                    >
+                      <span
+                        class="text-body-1 font-weight-medium pricing-label"
+                      >
+                        السعر:
+                        <v-icon size="small" class="ms-2">mdi-cash</v-icon>
+                      </span>
+                      <span
+                        class="text-h6 font-weight-bold text-primary pricing-value"
+                      >
+                        {{ formatPrice(Math.round(product.price)) }} جنيه
+                      </span>
+                    </div>
+
+                    <div
+                      v-if="product.cashback > 0"
+                      class="d-flex justify-space-between align-center mb-2 pricing-row"
+                    >
+                      <span
+                        class="text-body-1 font-weight-medium pricing-label"
+                      >
+                        كاش باك:
+                        <v-icon size="small" class="ms-2"
+                          >mdi-cash-refund</v-icon
+                        >
+                      </span>
+                      <span
+                        class="text-body-1 font-weight-bold text-success pricing-value"
+                      >
+                        {{ formatPrice(Math.round(product.cashback)) }} جنيه
+                      </span>
+                    </div>
+
+                    <div
+                      class="d-flex justify-space-between align-center mb-2 pricing-row"
+                    >
+                      <span
+                        class="text-body-1 font-weight-medium pricing-label"
+                      >
+                        الشحن:
+                        <v-icon size="small" class="ms-2">mdi-truck</v-icon>
+                      </span>
+                      <span
+                        class="text-body-1 font-weight-bold text-info pricing-value"
+                        >مجاني</span
+                      >
+                    </div>
+
+                    <v-divider class="my-3"></v-divider>
+
+                    <div
+                      class="d-flex justify-space-between align-center pricing-row"
+                    >
+                      <span class="text-h6 font-weight-bold pricing-label">
+                        الإجمالي:
+                        <v-icon size="small" class="ms-2"
+                          >mdi-cash-multiple</v-icon
+                        >
+                      </span>
+                      <span
+                        class="text-h5 font-weight-black text-accent pricing-value"
+                      >
+                        {{ formatPrice(Math.round(totalAmount)) }} جنيه
+                      </span>
+                    </div>
+                  </div>
+                </v-card-text>
+              </v-card>
+            </v-col>
+          </v-row>
+        </v-col>
+      </v-row>
+    </v-container>
   </div>
 </template>
 
@@ -431,24 +711,16 @@ export default {
 
       selectedPaymentMethod: "CashOnDelivery",
       errors: {},
-
-      notification: {
-        show: false,
-        type: "info",
-        message: "",
-      },
     };
   },
 
-  // في ملف Checkout.vue، داخل export default
-
   computed: {
-    // هذا الجزء مهم جداً لجلب بيانات المستخدم
     userData() {
       const data =
         localStorage.getItem("userData") || sessionStorage.getItem("userData");
       return data ? JSON.parse(data) : null;
     },
+
     currentUser() {
       return this.userData ? this.userData.currentUser : null;
     },
@@ -548,6 +820,17 @@ export default {
       }
     },
 
+    selectPaymentMethod(method) {
+      if (
+        method === "ZosserWallet" &&
+        this.walletBalance !== null &&
+        this.walletBalance < this.totalAmount
+      ) {
+        return; // Don't allow selection if wallet balance is insufficient
+      }
+      this.selectedPaymentMethod = method;
+    },
+
     validateForm() {
       this.errors = {};
 
@@ -590,21 +873,24 @@ export default {
 
       if (!this.validateForm()) {
         console.log("❌ فشل التحقق من صحة البيانات:", this.errors);
-        this.showNotification("يرجى تصحيح الأخطاء في النموذج", "error");
+        this.$emit(
+          "show-notification",
+          "يرجى تصحيح الأخطاء في النموذج",
+          "error"
+        );
         return;
       }
 
-      // الآن التحقق يعمل بشكل صحيح لأن currentUser موجود
       if (!this.currentUser) {
         console.error("User is not logged in.");
-        this.showNotification("يجب تسجيل الدخول أولاً", "error");
+        this.$emit("show-notification", "يجب تسجيل الدخول أولاً", "error");
         this.$router.push("/login");
         return;
       }
 
       if (!this.product) {
         console.log("❌ لا يوجد منتج محدد");
-        this.showNotification("خطأ: لا يوجد منتج محدد", "error");
+        this.$emit("show-notification", "خطأ: لا يوجد منتج محدد", "error");
         return;
       }
 
@@ -613,7 +899,8 @@ export default {
         this.walletBalance < this.totalAmount
       ) {
         console.log("❌ رصيد المحفظة غير كافي");
-        this.showNotification(
+        this.$emit(
+          "show-notification",
           "رصيد المحفظة غير كافي لإتمام هذا الطلب",
           "error"
         );
@@ -637,15 +924,14 @@ export default {
           city: this.orderData.city.trim(),
           state: this.orderData.state.trim(),
           paymentMethod: this.selectedPaymentMethod,
-          shippingCost: 30, // قيمة مبدئية، يمكن تطويرها لاحقاً
-          codFee: 0, // قيمة مبدئية
+          shippingCost: 30,
+          codFee: 0,
           totalAmount: this.totalAmount,
           totalCashback: this.product.cashback,
         };
 
         console.log("📋 بيانات الطلب المرسلة:", payload);
 
-        // تم التعديل هنا لاستخدام this.userData
         if (!this.userData || !this.userData.authToken) {
           console.log("❌ لا يوجد token");
           this.$router.push("/login");
@@ -656,7 +942,7 @@ export default {
           method: "POST",
           headers: {
             "Content-Type": "application/json",
-            Authorization: `Bearer ${this.userData.authToken}`, // استخدام this.userData
+            Authorization: `Bearer ${this.userData.authToken}`,
             Accept: "application/json",
           },
           body: JSON.stringify(payload),
@@ -686,19 +972,13 @@ export default {
         }
 
         console.log("✅ تم إنشاء الطلب بنجاح:", result.data);
-        console.log("Total Amount:", this.totalAmount);
-        console.log("Cashback:", this.product.cashback);
-        console.log("Wallet Balance:", this.walletBalance);
-        this.showNotification("تم تأكيد طلبك بنجاح! 🎉", "success");
+        this.$emit("show-notification", "تم تأكيد طلبك بنجاح! 🎉", "success");
 
-        // تحقق من وجود بيانات الطلب قبل التوجيه
         if (result.data && result.data.id) {
-          // إذا أرسل الخادم البيانات، توجه لصفحة التأكيد
           setTimeout(() => {
             this.$router.push(`/order-confirmation/${result.data.id}`);
           }, 2000);
         } else {
-          // إذا لم يرسل الخادم البيانات، توجه لصفحة "طلباتي" كبديل آمن
           console.warn(
             "لم يتم إرجاع بيانات الطلب من الخادم، سيتم التوجيه لصفحة الطلبات."
           );
@@ -720,7 +1000,7 @@ export default {
         } else {
           userMessage = error.message;
         }
-        this.showNotification(userMessage, "error");
+        this.$emit("show-notification", userMessage, "error");
       } finally {
         this.isProcessing = false;
       }
@@ -751,839 +1031,93 @@ export default {
       if (price === null || price === undefined) return "0";
       return new Intl.NumberFormat("ar-EG").format(price);
     },
-
-    showNotification(message, type = "info") {
-      this.notification = {
-        show: true,
-        type: type,
-        message: message,
-      };
-
-      // إخفاء الإشعار تلقائياً بعد 5 ثوان
-      setTimeout(() => {
-        this.notification.show = false;
-      }, 5000);
-
-      console.log(`[${type.toUpperCase()}] ${message}`);
-    },
   },
 };
 </script>
 
 <style scoped>
-/* إعدادات أساسية */
+/* تحسينات RTL */
 .checkout-page {
-  min-height: 100vh;
-  background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);
   direction: rtl;
-  font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
 }
 
-/* Header فخم */
-.checkout-header {
-  background: linear-gradient(135deg, #2c3e50 0%, #34495e 50%, #2c3e50 100%);
-  color: white;
-  padding: 2rem 0;
-  position: relative;
-  overflow: hidden;
+/* تعديلات على ترتيب الأقسام */
+.flex-md-row-reverse {
+  flex-direction: row-reverse;
 }
 
-.checkout-header::before {
-  content: "";
-  position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  background: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><defs><pattern id="grain" width="100" height="100" patternUnits="userSpaceOnUse"><circle cx="25" cy="25" r="1" fill="rgba(255,255,255,0.05)"/><circle cx="75" cy="75" r="1" fill="rgba(255,255,255,0.05)"/></pattern></defs><rect width="100" height="100" fill="url(%23grain)"/></svg>')
-    repeat;
-  opacity: 0.3;
+/* تحسينات الشكل العام */
+.text-right {
+  text-align: right;
 }
 
-.header-content {
-  position: relative;
-  z-index: 1;
-  text-align: center;
+/* تعديلات على بطاقة المنتج */
+.product-detail-row {
+  direction: rtl;
 }
 
-.page-title {
-  font-size: 3rem;
-  font-weight: 900;
-  margin: 0 0 1rem 0;
-  text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.3);
+.product-detail-label {
+  text-align: right;
 }
 
-.page-title .icon {
-  font-size: 2.5rem;
-  margin: 0 1rem;
-  animation: sparkle 2s infinite alternate;
+.product-detail-value {
+  text-align: left;
 }
 
-@keyframes sparkle {
-  0% {
-    opacity: 0.6;
-    transform: scale(0.9);
-  }
-  100% {
-    opacity: 1;
-    transform: scale(1.1);
-  }
-}
-
-.page-subtitle {
-  font-size: 1.3rem;
-  opacity: 0.9;
-  font-weight: 300;
-  margin: 0;
-}
-
-/* Container */
-.container {
-  max-width: 1400px;
-  margin: 0 auto;
-  padding: 0 1.5rem;
-}
-
-/* Loading State */
-.loading-state {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  min-height: 50vh;
-  color: #555;
-}
-
-.elegant-spinner {
-  position: relative;
-  width: 80px;
-  height: 80px;
-  margin-bottom: 2rem;
-}
-
-.spinner-ring {
-  position: absolute;
-  border: 3px solid transparent;
-  border-top: 3px solid #ad8e35;
-  border-radius: 50%;
-  animation: spin 1.5s linear infinite;
-}
-
-.spinner-ring:nth-child(1) {
-  width: 80px;
-  height: 80px;
-  animation-delay: 0s;
-}
-
-.spinner-ring:nth-child(2) {
-  width: 60px;
-  height: 60px;
-  top: 10px;
-  left: 10px;
-  animation-delay: -0.5s;
-}
-
-.spinner-ring:nth-child(3) {
-  width: 40px;
-  height: 40px;
-  top: 20px;
-  left: 20px;
-  animation-delay: -1s;
-}
-
-@keyframes spin {
-  0% {
-    transform: rotate(0deg);
-  }
-  100% {
-    transform: rotate(360deg);
-  }
-}
-
-.loading-text {
-  font-size: 1.2rem;
-  font-weight: 600;
-  color: #ad8e35;
-}
-
-/* Error State */
-.error-state {
-  text-align: center;
-  padding: 4rem 2rem;
-  background: white;
-  border-radius: 20px;
-  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.1);
-  margin: 3rem 0;
-}
-
-.error-icon {
-  font-size: 4rem;
-  margin-bottom: 1.5rem;
-}
-
-.error-state h2 {
-  font-size: 2rem;
-  color: #e74c3c;
-  margin-bottom: 1rem;
-}
-
-.retry-btn {
-  background: linear-gradient(45deg, #e74c3c, #c0392b);
-  color: white;
-  border: none;
-  padding: 1rem 2rem;
-  border-radius: 50px;
-  font-size: 1.1rem;
-  font-weight: 600;
-  cursor: pointer;
-  transition: all 0.3s ease;
-}
-
-.retry-btn:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 10px 30px rgba(231, 76, 60, 0.3);
-}
-
-/* Main Content */
-.checkout-content {
-  display: grid;
-  grid-template-columns: 1fr 1.3fr;
-  gap: 3rem;
-  align-items: flex-start;
-  margin: 3rem 0;
-}
-
-/* Product Preview Card */
-.product-preview-card {
-  background: white;
-  border-radius: 25px;
-  overflow: hidden;
-  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.08);
-  position: sticky;
-  top: 2rem;
-}
-
-.product-showcase {
-  padding: 2rem;
-}
-
-.product-image-container {
-  position: relative;
-  margin-bottom: 2rem;
-}
-
-.product-image {
-  width: 100%;
-  height: 300px;
-  object-fit: cover;
-  border-radius: 20px;
-  transition: transform 0.3s ease;
-}
-
-.product-image:hover {
-  transform: scale(1.02);
-}
-
-.image-overlay {
-  position: absolute;
-  top: 1rem;
-  right: 1rem;
-}
-
-.product-badge {
-  background: linear-gradient(45deg, #ad8e35, #d4af37);
-  color: white;
-  padding: 0.5rem 1rem;
-  border-radius: 20px;
-  font-size: 0.9rem;
-  font-weight: 600;
-  box-shadow: 0 4px 15px rgba(173, 142, 53, 0.3);
-}
-
-.product-name {
-  font-size: 1.8rem;
-  font-weight: 700;
-  color: #2c3e50;
-  margin-bottom: 1rem;
-  line-height: 1.3;
-}
-
-.product-description {
-  color: #666;
-  font-size: 1rem;
-  line-height: 1.6;
-  margin-bottom: 1.5rem;
-}
-
-.product-details {
-  display: flex;
-  flex-direction: column;
-  gap: 0.8rem;
-  margin-bottom: 2rem;
-  padding: 1.5rem;
-  background: #f8f9fa;
-  border-radius: 15px;
-}
-
-.detail-item {
-  display: flex;
-  justify-content: space-between;
+/* تعديلات على بطاقات الدفع */
+.payment-option-content {
+  flex-direction: row-reverse;
   align-items: center;
 }
 
-.detail-label {
-  font-weight: 600;
-  color: #555;
-}
-
-.detail-value {
-  font-weight: 700;
-  color: #2c3e50;
-}
-
-.pricing-info {
-  border-top: 2px solid #e9ecef;
-  padding-top: 1.5rem;
-}
-
-.price-row {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-bottom: 1rem;
-  font-size: 1.1rem;
-}
-
-.price-row.main-price .price-value {
-  color: #2c3e50;
-  font-weight: 700;
-}
-
-.price-row.cashback .price-value {
-  color: #27ae60;
-  font-weight: 700;
-}
-
-.price-row.shipping .price-value {
-  color: #3498db;
-  font-weight: 600;
-}
-
-.price-row.total {
-  font-size: 1.4rem;
-  font-weight: 900;
-  border-top: 2px solid #ad8e35;
-  padding-top: 1rem;
-  margin-top: 1rem;
-}
-
-.price-row.total .price-value {
-  color: #ad8e35;
-}
-
-/* Order Form Card */
-.order-form-card {
-  background: white;
-  border-radius: 25px;
-  padding: 3rem;
-  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.08);
-}
-
-.form-title {
-  font-size: 2rem;
-  font-weight: 700;
-  color: #2c3e50;
-  margin-bottom: 2rem;
-  text-align: center;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 1rem;
-}
-
-.form-icon {
-  font-size: 1.8rem;
-}
-
-/* Form Sections */
-.form-section {
-  margin-bottom: 3rem;
-  padding-bottom: 2rem;
-  border-bottom: 1px solid #e9ecef;
-}
-
-.form-section:last-child {
-  border-bottom: none;
-  margin-bottom: 0;
-}
-
-.section-header {
-  font-size: 1.4rem;
-  font-weight: 700;
-  color: #34495e;
-  margin-bottom: 1.5rem;
-  position: relative;
-  padding-bottom: 0.5rem;
-}
-
-.section-header::after {
-  content: "";
-  position: absolute;
-  bottom: 0;
-  right: 0;
-  width: 50px;
-  height: 3px;
-  background: linear-gradient(45deg, #ad8e35, #d4af37);
-  border-radius: 2px;
-}
-
-/* Input Groups */
-.input-group {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 1.5rem;
-}
-
-.input-container {
-  display: flex;
-  flex-direction: column;
-  gap: 0.8rem;
-}
-
-.input-label {
-  font-weight: 600;
-  color: #2c3e50;
-  font-size: 1rem;
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-}
-
-.label-icon {
-  font-size: 1.2rem;
-}
-
-.required {
-  color: #e74c3c;
-  font-weight: 700;
-}
-
-.elegant-input {
-  padding: 1.2rem;
-  border: 2px solid #e9ecef;
-  border-radius: 15px;
-  font-size: 1rem;
-  font-family: inherit;
-  transition: all 0.3s ease;
-  background: #fafafa;
-}
-
-.elegant-input:focus {
-  outline: none;
-  border-color: #ad8e35;
-  background: white;
-  box-shadow: 0 0 0 4px rgba(173, 142, 53, 0.1);
-  transform: translateY(-1px);
-}
-
-.elegant-input.error {
-  border-color: #e74c3c;
-  background: #fdf2f2;
-}
-
-.error-message {
-  color: #e74c3c;
-  font-size: 0.9rem;
-  font-weight: 500;
-  margin-top: -0.3rem;
-}
-
-/* Payment Methods */
-.payment-methods {
-  display: flex;
-  flex-direction: column;
-  gap: 1.5rem;
-}
-
-.payment-card {
-  border: 2px solid #e9ecef;
-  border-radius: 20px;
-  cursor: pointer;
-  transition: all 0.3s ease;
-  overflow: hidden;
-  position: relative;
-}
-
-.payment-card:hover {
-  border-color: #ad8e35;
-  box-shadow: 0 8px 25px rgba(173, 142, 53, 0.15);
-  transform: translateY(-2px);
-}
-
-.payment-card.active {
-  border-color: #ad8e35;
-  background: linear-gradient(
-    135deg,
-    rgba(173, 142, 53, 0.05) 0%,
-    rgba(212, 175, 55, 0.05) 100%
-  );
-  box-shadow: 0 8px 25px rgba(173, 142, 53, 0.2);
-}
-
-.payment-card.disabled {
-  opacity: 0.6;
-  cursor: not-allowed;
-  background: #f8f9fa;
-}
-
-.payment-card input[type="radio"] {
-  display: none;
-}
-
-.payment-content {
-  padding: 2rem;
-}
-
-.payment-header {
-  display: flex;
-  align-items: center;
-  gap: 1.5rem;
-  margin-bottom: 1rem;
-}
-
-.payment-icon {
-  font-size: 2.5rem;
-  width: 60px;
-  height: 60px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  border-radius: 15px;
-}
-
-.wallet-icon {
-  background: linear-gradient(45deg, #3498db, #2980b9);
-}
-
-.cod-icon {
-  background: linear-gradient(45deg, #27ae60, #229954);
-}
-
-.payment-info {
-  flex-grow: 1;
-}
-
-.payment-title {
-  font-size: 1.3rem;
-  font-weight: 700;
-  color: #2c3e50;
-  margin-bottom: 0.5rem;
-}
-
-.payment-description {
-  color: #666;
-  font-size: 0.95rem;
-  line-height: 1.4;
-}
-
-.payment-status {
-  display: flex;
-  align-items: center;
-}
-
-.available-badge {
-  background: linear-gradient(45deg, #27ae60, #2ecc71);
-  color: white;
-  padding: 0.5rem 1rem;
-  border-radius: 20px;
-  font-size: 0.9rem;
-  font-weight: 600;
-}
-
-.insufficient-badge {
-  background: linear-gradient(45deg, #e74c3c, #c0392b);
-  color: white;
-  padding: 0.5rem 1rem;
-  border-radius: 20px;
-  font-size: 0.9rem;
-  font-weight: 600;
+.payment-icon-container {
+  margin-left: 1rem;
+  margin-right: 0;
 }
 
 .wallet-details {
-  background: rgba(52, 152, 219, 0.1);
-  padding: 1rem;
-  border-radius: 10px;
-  margin-top: 1rem;
+  direction: rtl;
+}
+.pricing-section {
+  direction: rtl;
 }
 
-.balance-info {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-bottom: 0.5rem;
+/* تعديلات على التسميات والأسعار */
+.pricing-label {
+  text-align: right;
 }
 
-.balance-label {
-  color: #666;
-  font-weight: 500;
+.pricing-value {
+  text-align: left;
 }
 
-.balance-amount {
-  color: #3498db;
-  font-weight: 700;
-  font-size: 1.1rem;
-}
-
-.insufficient-warning {
-  color: #e74c3c;
-  font-size: 0.9rem;
-  font-weight: 600;
-  margin-top: 0.5rem;
-}
-
-.cod-details {
-  background: rgba(39, 174, 96, 0.1);
-  padding: 1rem;
-  border-radius: 10px;
-  margin-top: 1rem;
-}
-
-.cod-info {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  color: #27ae60;
-  font-weight: 600;
-}
-
-.cod-icon-small {
-  font-size: 1.2rem;
-}
-
-/* Submit Section */
-.submit-section {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 2rem;
-  margin-top: 3rem;
-  padding-top: 2rem;
-  border-top: 2px solid #e9ecef;
-}
-
-.submit-btn {
-  background: linear-gradient(45deg, #ad8e35, #d4af37);
-  color: white;
-  border: none;
-  padding: 1.5rem 4rem;
-  border-radius: 50px;
-  font-size: 1.2rem;
-  font-weight: 700;
-  cursor: pointer;
-  transition: all 0.3s ease;
-  min-width: 250px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.8rem;
-}
-
-.submit-btn:hover:not(:disabled) {
-  transform: translateY(-3px);
-  box-shadow: 0 15px 40px rgba(173, 142, 53, 0.4);
-}
-
-.submit-btn:disabled {
-  opacity: 0.6;
-  cursor: not-allowed;
-  transform: none;
-  box-shadow: none;
-}
-
-.processing-text,
-.submit-text {
-  display: flex;
-  align-items: center;
-  gap: 0.8rem;
-}
-
-.submit-icon {
-  font-size: 1.3rem;
-}
-
+/* تعديلات على الأزرار */
 .back-link {
-  color: #666;
-  text-decoration: none;
-  font-weight: 600;
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  transition: all 0.3s ease;
+  flex-direction: row-reverse;
 }
 
-.back-link:hover {
-  color: #ad8e35;
-  transform: translateX(-3px);
+/* تحسينات إضافية للتصميم */
+.section-header .v-icon {
+  margin-left: 0.5rem;
+  margin-right: 0;
 }
 
-.back-icon {
-  font-size: 1.2rem;
+.elegant-input :deep(.v-field__input) {
+  text-align: right;
 }
 
-/* Mini Spinner */
-.mini-spinner {
-  width: 20px;
-  height: 20px;
-  border: 2px solid rgba(255, 255, 255, 0.3);
-  border-top: 2px solid white;
-  border-radius: 50%;
-  animation: spin 1s linear infinite;
+.elegant-input :deep(.v-field__prepend-inner) {
+  margin-inline-end: 0;
+  margin-inline-start: 8px;
 }
 
-.loading-balance .mini-spinner {
-  border: 2px solid rgba(173, 142, 53, 0.3);
-  border-top: 2px solid #ad8e35;
+/* تحسين الـ alerts للـ RTL */
+.v-alert :deep(.v-alert__prepend) {
+  margin-inline-end: 12px;
+  margin-inline-start: 0;
 }
 
-/* Notifications */
-.notification {
-  position: fixed;
-  top: 6rem;
-  left: 50%;
-  transform: translateX(-50%);
-  z-index: 1000;
-  padding: 1.5rem 2rem;
-  border-radius: 15px;
-  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
-  backdrop-filter: blur(10px);
-  animation: slideDown 0.3s ease;
-}
-
-@keyframes slideDown {
-  from {
-    opacity: 0;
-    transform: translateX(-50%) translateY(-100%);
-  }
-  to {
-    opacity: 1;
-    transform: translateX(-50%) translateY(0);
-  }
-}
-
-.notification.success {
-  background: linear-gradient(
-    45deg,
-    rgba(39, 174, 96, 0.95),
-    rgba(46, 204, 113, 0.95)
-  );
-  color: white;
-}
-
-.notification.error {
-  background: linear-gradient(
-    45deg,
-    rgba(231, 76, 60, 0.95),
-    rgba(192, 57, 43, 0.95)
-  );
-  color: white;
-}
-
-.notification-content {
-  display: flex;
-  align-items: center;
-  gap: 1rem;
-}
-
-.notification-icon {
-  font-size: 1.5rem;
-}
-
-.notification-text {
-  font-weight: 600;
-  font-size: 1rem;
-}
-
-/* Responsive Design */
-@media (max-width: 1200px) {
-  .checkout-content {
-    grid-template-columns: 1fr;
-    gap: 2rem;
-  }
-
-  .product-preview-card {
-    position: static;
-  }
-}
-
-@media (max-width: 768px) {
-  .page-title {
-    font-size: 2.2rem;
-  }
-
-  .page-subtitle {
-    font-size: 1.1rem;
-  }
-
-  .container {
-    padding: 0 1rem;
-  }
-
-  .order-form-card {
-    padding: 2rem;
-  }
-
-  .input-group {
-    grid-template-columns: 1fr;
-  }
-
-  .payment-header {
-    flex-direction: column;
-    text-align: center;
-    gap: 1rem;
-  }
-
-  .payment-icon {
-    margin: 0 auto;
-  }
-
-  .submit-btn {
-    width: 100%;
-    min-width: auto;
-  }
-}
-
-@media (max-width: 480px) {
-  .checkout-header {
-    padding: 1.5rem 0;
-  }
-
-  .page-title {
-    font-size: 1.8rem;
-  }
-
-  .page-title .icon {
-    font-size: 1.5rem;
-    margin: 0 0.5rem;
-  }
-
-  .page-subtitle {
-    font-size: 1rem;
-  }
-
-  .product-showcase {
-    padding: 1.5rem;
-  }
-
-  .order-form-card {
-    padding: 1.5rem;
-  }
-
-  .form-title {
-    font-size: 1.6rem;
-  }
-
-  .payment-content {
-    padding: 1.5rem;
-  }
+.v-alert :deep(.v-alert__content) {
+  text-align: right;
 }
 </style>

@@ -1,250 +1,331 @@
 <template>
-  <div class="auth-container">
-    <button class="back-home" @click="goHome">🏠</button>
+  <v-container fluid class="auth-container pa-0">
+    <!-- زر العودة للرئيسية -->
+    <v-btn
+      icon
+      class="back-home-btn"
+      @click="goHome"
+      variant="text"
+      size="large"
+    >
+      <v-icon>mdi-home</v-icon>
+    </v-btn>
 
-    <div v-show="activeForm === 'login'" class="form-page">
-      <div class="auth-header">
-        <div class="logo">زوسر</div>
-        <div class="subtitle">تسجيل الدخول</div>
-      </div>
+    <!-- بطاقة تسجيل الدخول -->
+    <v-card
+      v-show="activeForm === 'login'"
+      class="auth-card mx-auto"
+      elevation="12"
+      rounded="xl"
+    >
+      <!-- رأس البطاقة -->
+      <v-card-title class="auth-header pa-0">
+        <div class="header-content">
+          <div class="logo-section">
+            <h1 class="logo-text">زوسر</h1>
+            <p class="subtitle-text">تسجيل الدخول</p>
+          </div>
+        </div>
+      </v-card-title>
 
-      <div class="auth-body">
-        <div v-if="loginSuccess" class="success-message">
+      <!-- محتوى البطاقة -->
+      <v-card-text class="auth-body">
+        <!-- رسالة النجاح -->
+        <v-alert
+          v-if="loginSuccess"
+          type="success"
+          variant="tonal"
+          class="mb-4"
+          border="start"
+          rounded="lg"
+        >
           {{ loginSuccess }}
-          <div v-if="redirectPath" class="redirect-message">
+          <div v-if="redirectPath" class="mt-2 text-caption">
             سيتم توجيهك إلى {{ redirectPathName }} خلال لحظات...
           </div>
-        </div>
+        </v-alert>
 
-        <form @submit.prevent="handleLogin" novalidate>
-          <div class="form-group">
-            <label class="form-label">رقم الموبايل</label>
-            <input
-              ref="loginPhoneInput"
-              type="tel"
-              class="form-input"
-              v-model="loginPhone"
-              placeholder="01xxxxxxxxx"
-              :class="{ error: loginPhoneError }"
-            />
-            <div v-if="loginPhoneError" class="error-message">
-              {{ loginPhoneError }}
-            </div>
-          </div>
+        <!-- نموذج تسجيل الدخول -->
+        <v-form @submit.prevent="handleLogin" ref="loginForm">
+          <!-- حقل رقم الموبايل -->
+          <v-text-field
+            ref="loginPhoneInput"
+            v-model="loginPhone"
+            label="رقم الموبايل"
+            placeholder="01xxxxxxxxx"
+            type="tel"
+            variant="outlined"
+            color="accent"
+            class="mb-3"
+            :error-messages="loginPhoneError"
+            :loading="loginLoading"
+            prepend-inner-icon="mdi-phone"
+            dir="ltr"
+            hide-details="auto"
+            maxlength="11"
+          ></v-text-field>
 
-          <div class="form-group">
-            <label class="form-label">كلمة المرور</label>
-            <div class="password-input-container">
-              <input
-                ref="loginPasswordInput"
-                :type="showLoginPassword ? 'text' : 'password'"
-                class="form-input password-input"
-                v-model="loginPassword"
-                placeholder="••••••••"
-                :class="{ error: loginPasswordError }"
-                autocomplete="current-password"
-              />
-              <button
-                type="button"
-                class="password-toggle"
-                @click="showLoginPassword = !showLoginPassword"
-              >
-                <img
-                  v-if="showLoginPassword"
-                  src="@/assets/icons/eye-open.svg"
-                  alt="إخفاء"
-                />
-                <img v-else src="@/assets/icons/eye-closed.svg" alt="إظهار" />
-              </button>
-            </div>
-            <div v-if="loginPasswordError" class="error-message">
-              {{ loginPasswordError }}
-            </div>
-          </div>
+          <!-- حقل كلمة المرور -->
+          <v-text-field
+            ref="loginPasswordInput"
+            v-model="loginPassword"
+            label="كلمة المرور"
+            placeholder="••••••••"
+            :type="showLoginPassword ? 'text' : 'password'"
+            variant="outlined"
+            color="accent"
+            class="mb-3"
+            :error-messages="loginPasswordError"
+            :loading="loginLoading"
+            prepend-inner-icon="mdi-lock"
+            :append-inner-icon="showLoginPassword ? 'mdi-eye' : 'mdi-eye-off'"
+            @click:append-inner="showLoginPassword = !showLoginPassword"
+            hide-details="auto"
+            autocomplete="current-password"
+          ></v-text-field>
 
-          <div class="checkbox-group">
-            <div
-              class="checkbox"
-              :class="{ checked: loginRemember }"
-              @click="loginRemember = !loginRemember"
-            ></div>
-            <label
-              class="checkbox-label"
-              @click="loginRemember = !loginRemember"
-              >تذكرني</label
-            >
-          </div>
+          <!-- خيار تذكرني -->
+          <v-checkbox
+            v-model="loginRemember"
+            label="تذكرني"
+            color="accent"
+            class="mb-4"
+            hide-details
+          ></v-checkbox>
 
-          <button type="submit" class="submit-btn" :disabled="loginLoading">
-            <span v-if="!loginLoading">تسجيل الدخول</span>
-            <span v-else>جاري التحميل...</span>
-          </button>
-        </form>
-
-        <div class="forgot-password">
-          <a href="#" @click.prevent="showForgotPassword">نسيت كلمة المرور؟</a>
-        </div>
-
-        <div class="switch-form">
-          <span>ليس لديك حساب؟ </span>
-          <a href="#" @click.prevent="switchForm('register')"
-            >إنشاء حساب جديد</a
+          <!-- زر تسجيل الدخول -->
+          <v-btn
+            type="submit"
+            color="accent"
+            variant="flat"
+            size="large"
+            block
+            class="submit-btn mb-4"
+            :loading="loginLoading"
+            :disabled="loginLoading"
+            rounded="lg"
           >
-        </div>
-      </div>
-    </div>
+            <template v-if="!loginLoading">
+              <v-icon start>mdi-login</v-icon>
+              تسجيل الدخول
+            </template>
+            <template v-else> جاري التحميل... </template>
+          </v-btn>
 
-    <div v-show="activeForm === 'register'" class="form-page">
-      <div class="auth-header">
-        <div class="logo">زوسر</div>
-        <div class="subtitle">إنشاء حساب جديد</div>
-      </div>
-
-      <div class="auth-body">
-        <div v-if="registerSuccess" class="success-message">
-          {{ registerSuccess }}
-        </div>
-
-        <form @submit.prevent="handleRegister" novalidate>
-          <div class="form-group">
-            <label class="form-label">الاسم كاملاً</label>
-            <input
-              ref="registerNameInput"
-              type="text"
-              class="form-input"
-              v-model="registerName"
-              placeholder="أدخل اسمك الكامل"
-              :class="{ error: registerNameError }"
-            />
-            <div v-if="registerNameError" class="error-message">
-              {{ registerNameError }}
-            </div>
-          </div>
-
-          <div class="form-group">
-            <label class="form-label">رقم الموبايل</label>
-            <input
-              ref="registerPhoneInput"
-              type="tel"
-              class="form-input"
-              v-model="registerPhone"
-              placeholder="01xxxxxxxxx"
-              :class="{ error: registerPhoneError }"
-            />
-            <div v-if="registerPhoneError" class="error-message">
-              {{ registerPhoneError }}
-            </div>
-          </div>
-
-          <div class="form-group">
-            <label class="form-label">كلمة المرور</label>
-            <div class="password-input-container">
-              <input
-                ref="registerPasswordInput"
-                :type="showRegisterPassword ? 'text' : 'password'"
-                class="form-input password-input"
-                v-model="registerPassword"
-                placeholder="••••••••"
-                :class="{ error: registerPasswordError }"
-                autocomplete="new-password"
-              />
-              <button
-                type="button"
-                class="password-toggle"
-                @click="showRegisterPassword = !showRegisterPassword"
-              >
-                <img
-                  v-if="showRegisterPassword"
-                  src="@/assets/icons/eye-open.svg"
-                  alt="إخفاء"
-                />
-                <img v-else src="@/assets/icons/eye-closed.svg" alt="إظهار" />
-              </button>
-            </div>
-            <div v-if="registerPasswordError" class="error-message">
-              {{ registerPasswordError }}
-            </div>
-          </div>
-
-          <div class="form-group">
-            <label class="form-label">تأكيد كلمة المرور</label>
-            <div class="password-input-container">
-              <input
-                ref="registerConfirmPasswordInput"
-                :type="showRegisterConfirmPassword ? 'text' : 'password'"
-                class="form-input password-input"
-                v-model="registerConfirmPassword"
-                placeholder="••••••••"
-                :class="{ error: registerConfirmPasswordError }"
-                autocomplete="new-password"
-              />
-              <button
-                type="button"
-                class="password-toggle"
-                @click="
-                  showRegisterConfirmPassword = !showRegisterConfirmPassword
-                "
-              >
-                <img
-                  v-if="showRegisterConfirmPassword"
-                  src="@/assets/icons/eye-open.svg"
-                  alt="إخفاء"
-                />
-                <img v-else src="@/assets/icons/eye-closed.svg" alt="إظهار" />
-              </button>
-            </div>
-            <div v-if="registerConfirmPasswordError" class="error-message">
-              {{ registerConfirmPasswordError }}
-            </div>
-          </div>
-
-          <div class="checkbox-group">
-            <div
-              class="checkbox"
-              :class="{ checked: registerRemember }"
-              @click="registerRemember = !registerRemember"
-            ></div>
-            <label
-              class="checkbox-label"
-              @click="registerRemember = !registerRemember"
-              >تذكرني</label
+          <!-- رابط نسيت كلمة المرور -->
+          <div class="text-center mb-4">
+            <v-btn
+              variant="text"
+              color="accent"
+              @click="showForgotPassword"
+              size="small"
             >
+              نسيت كلمة المرور؟
+            </v-btn>
           </div>
 
-          <button type="submit" class="submit-btn" :disabled="registerLoading">
-            <span v-if="!registerLoading">إنشاء الحساب</span>
-            <span v-else>جاري التحميل...</span>
-          </button>
-        </form>
+          <!-- التبديل للتسجيل -->
+          <v-divider class="mb-4"></v-divider>
+          <div class="text-center">
+            <span class="text-body-2 text-medium-emphasis me-2">
+              ليس لديك حساب؟
+            </span>
+            <v-btn
+              variant="text"
+              color="accent"
+              @click="switchForm('register')"
+              size="small"
+              class="font-weight-bold"
+            >
+              إنشاء حساب جديد
+            </v-btn>
+          </div>
+        </v-form>
+      </v-card-text>
+    </v-card>
 
-        <div class="switch-form">
-          <span>لديك حساب بالفعل؟ </span>
-          <a href="#" @click.prevent="switchForm('login')">تسجيل الدخول</a>
+    <!-- بطاقة التسجيل -->
+    <v-card
+      v-show="activeForm === 'register'"
+      class="auth-card mx-auto"
+      elevation="12"
+      rounded="xl"
+    >
+      <!-- رأس البطاقة -->
+      <v-card-title class="auth-header pa-0">
+        <div class="header-content">
+          <div class="logo-section">
+            <h1 class="logo-text">زوسر</h1>
+            <p class="subtitle-text">إنشاء حساب جديد</p>
+          </div>
         </div>
-      </div>
-    </div>
-  </div>
+      </v-card-title>
+
+      <!-- محتوى البطاقة -->
+      <v-card-text class="auth-body">
+        <!-- رسالة النجاح -->
+        <v-alert
+          v-if="registerSuccess"
+          type="success"
+          variant="tonal"
+          class="mb-4"
+          border="start"
+          rounded="lg"
+        >
+          {{ registerSuccess }}
+        </v-alert>
+
+        <!-- نموذج التسجيل -->
+        <v-form @submit.prevent="handleRegister" ref="registerForm">
+          <!-- حقل الاسم الكامل -->
+          <v-text-field
+            ref="registerNameInput"
+            v-model="registerName"
+            label="الاسم كاملاً"
+            placeholder="أدخل اسمك الكامل"
+            type="text"
+            variant="outlined"
+            color="accent"
+            class="mb-3"
+            :error-messages="registerNameError"
+            :loading="registerLoading"
+            prepend-inner-icon="mdi-account"
+            hide-details="auto"
+          ></v-text-field>
+
+          <!-- حقل رقم الموبايل -->
+          <v-text-field
+            ref="registerPhoneInput"
+            v-model="registerPhone"
+            label="رقم الموبايل"
+            placeholder="01xxxxxxxxx"
+            type="tel"
+            variant="outlined"
+            color="accent"
+            class="mb-3"
+            :error-messages="registerPhoneError"
+            :loading="registerLoading"
+            prepend-inner-icon="mdi-phone"
+            dir="ltr"
+            hide-details="auto"
+            maxlength="11"
+          ></v-text-field>
+
+          <!-- حقل كلمة المرور -->
+          <v-text-field
+            ref="registerPasswordInput"
+            v-model="registerPassword"
+            label="كلمة المرور"
+            placeholder="••••••••"
+            :type="showRegisterPassword ? 'text' : 'password'"
+            variant="outlined"
+            color="accent"
+            class="mb-3"
+            :error-messages="registerPasswordError"
+            :loading="registerLoading"
+            prepend-inner-icon="mdi-lock"
+            :append-inner-icon="
+              showRegisterPassword ? 'mdi-eye' : 'mdi-eye-off'
+            "
+            @click:append-inner="showRegisterPassword = !showRegisterPassword"
+            hide-details="auto"
+            autocomplete="new-password"
+          ></v-text-field>
+
+          <!-- حقل تأكيد كلمة المرور -->
+          <v-text-field
+            ref="registerConfirmPasswordInput"
+            v-model="registerConfirmPassword"
+            label="تأكيد كلمة المرور"
+            placeholder="••••••••"
+            :type="showRegisterConfirmPassword ? 'text' : 'password'"
+            variant="outlined"
+            color="accent"
+            class="mb-3"
+            :error-messages="registerConfirmPasswordError"
+            :loading="registerLoading"
+            prepend-inner-icon="mdi-lock-check"
+            :append-inner-icon="
+              showRegisterConfirmPassword ? 'mdi-eye' : 'mdi-eye-off'
+            "
+            @click:append-inner="
+              showRegisterConfirmPassword = !showRegisterConfirmPassword
+            "
+            hide-details="auto"
+            autocomplete="new-password"
+          ></v-text-field>
+
+          <!-- خيار تذكرني -->
+          <v-checkbox
+            v-model="registerRemember"
+            label="تذكرني"
+            color="accent"
+            class="mb-4"
+            hide-details
+          ></v-checkbox>
+
+          <!-- زر إنشاء الحساب -->
+          <v-btn
+            type="submit"
+            color="accent"
+            variant="flat"
+            size="large"
+            block
+            class="submit-btn mb-4"
+            :loading="registerLoading"
+            :disabled="registerLoading"
+            rounded="lg"
+          >
+            <template v-if="!registerLoading">
+              <v-icon start>mdi-account-plus</v-icon>
+              إنشاء الحساب
+            </template>
+            <template v-else> جاري التحميل... </template>
+          </v-btn>
+
+          <!-- التبديل لتسجيل الدخول -->
+          <v-divider class="mb-4"></v-divider>
+          <div class="text-center">
+            <span class="text-body-2 text-medium-emphasis me-2">
+              لديك حساب بالفعل؟
+            </span>
+            <v-btn
+              variant="text"
+              color="accent"
+              @click="switchForm('login')"
+              size="small"
+              class="font-weight-bold"
+            >
+              تسجيل الدخول
+            </v-btn>
+          </div>
+        </v-form>
+      </v-card-text>
+    </v-card>
+  </v-container>
 </template>
 
 <script>
-// No changes needed in the script logic
-import { ref, nextTick } from "vue";
+import { ref, nextTick, inject } from "vue";
 import { useRouter } from "vue-router";
 
 export default {
   name: "LoginRegister",
   setup() {
     const router = useRouter();
+    const showNotification = inject("showNotification");
 
-    // ###  الجزء الجديد 1: تعريف المراجع (Refs) للحقول  ###
+    // المراجع للحقول
     const loginPhoneInput = ref(null);
     const loginPasswordInput = ref(null);
     const registerNameInput = ref(null);
     const registerPhoneInput = ref(null);
     const registerPasswordInput = ref(null);
     const registerConfirmPasswordInput = ref(null);
+    const loginForm = ref(null);
+    const registerForm = ref(null);
 
-    // States for login form
+    // حالات نموذج تسجيل الدخول
     const activeForm = ref("login");
     const loginPhone = ref("");
     const loginPassword = ref("");
@@ -255,7 +336,7 @@ export default {
     const loginLoading = ref(false);
     const showLoginPassword = ref(false);
 
-    // States for register form
+    // حالات نموذج التسجيل
     const registerName = ref("");
     const registerPhone = ref("");
     const registerPassword = ref("");
@@ -270,10 +351,10 @@ export default {
     const showRegisterPassword = ref(false);
     const showRegisterConfirmPassword = ref(false);
 
-    // API Configuration
+    // إعدادات API
     const API_BASE_URL = "https://elzook.runasp.net/api/v1/auth";
 
-    // User data
+    // بيانات المستخدم
     const userData = ref({
       currentUser: null,
       authToken: null,
@@ -289,12 +370,12 @@ export default {
       }
     };
 
-    // ### الجزء الجديد 2: دالة التمرير إلى أول خطأ ###
+    // دالة التمرير إلى أول خطأ
     const scrollToFirstError = (errorChecks) => {
       nextTick(() => {
         for (const check of errorChecks) {
           if (check.error.value) {
-            check.ref.value?.scrollIntoView({
+            check.ref.value?.$el?.scrollIntoView({
               behavior: "smooth",
               block: "center",
             });
@@ -345,15 +426,24 @@ export default {
         if (result.isSuccess) {
           saveUserData(result.data, loginRemember.value);
           loginSuccess.value = result.message || "تم تسجيل الدخول بنجاح!";
+          if (showNotification) {
+            showNotification("تم تسجيل الدخول بنجاح!", "success");
+          }
           return { success: true };
         } else {
           loginPasswordError.value =
             result.message || "بيانات الدخول غير صحيحة";
+          if (showNotification) {
+            showNotification("بيانات الدخول غير صحيحة", "error");
+          }
           return { success: false };
         }
       } catch (error) {
         console.error("Login error:", error);
         loginPasswordError.value = "حدث خطأ في الاتصال بالخادم.";
+        if (showNotification) {
+          showNotification("حدث خطأ في الاتصال بالخادم", "error");
+        }
         return { success: false };
       }
     };
@@ -375,9 +465,11 @@ export default {
         if (result.isSuccess) {
           saveUserData(result.data, registerRemember.value);
           registerSuccess.value = result.message || "تم إنشاء الحساب بنجاح!";
+          if (showNotification) {
+            showNotification("تم إنشاء الحساب بنجاح!", "success");
+          }
           return { success: true };
         } else {
-          // *** الجزء الجديد والمهم ***
           if (result.errors && result.errors.length > 0) {
             result.errors.forEach((error) => {
               const lowerCaseError = error.toLowerCase();
@@ -391,24 +483,26 @@ export default {
                 lowerCaseError.includes("اسم")
               ) {
                 registerNameError.value = error;
-              }
-              // تعديل الشرط ليشمل كلمة "password" أو "passwords"
-              else if (lowerCaseError.includes("pass")) {
+              } else if (lowerCaseError.includes("pass")) {
                 registerPasswordError.value = error;
               } else {
-                // حالة افتراضية أفضل: وضع الخطأ العام تحت حقل كلمة المرور
                 registerPasswordError.value = error;
               }
             });
           } else {
-            // إذا لم يكن هناك مصفوفة أخطاء، ضع الرسالة العامة تحت حقل كلمة المرور
             registerPasswordError.value = result.message || "فشل إنشاء الحساب";
+          }
+          if (showNotification) {
+            showNotification("حدث خطأ أثناء إنشاء الحساب", "error");
           }
           return { success: false };
         }
       } catch (error) {
         console.error("Register error:", error);
         registerPhoneError.value = "حدث خطأ في الاتصال بالخادم.";
+        if (showNotification) {
+          showNotification("حدث خطأ في الاتصال بالخادم", "error");
+        }
         return { success: false };
       }
     };
@@ -435,7 +529,6 @@ export default {
       }
 
       if (!isValid) {
-        // ### الجزء الجديد 3: استدعاء دالة التمرير عند وجود خطأ ###
         scrollToFirstError([
           { ref: loginPhoneInput, error: loginPhoneError },
           { ref: loginPasswordInput, error: loginPasswordError },
@@ -446,9 +539,8 @@ export default {
       loginLoading.value = true;
       const result = await loginUser();
       if (result.success) {
-        setTimeout(redirectAfterAuth, 500);
+        setTimeout(redirectAfterAuth, 1500);
       } else {
-        // استدعاء دالة التمرير أيضاً عند وجود خطأ من الخادم
         scrollToFirstError([
           { ref: loginPhoneInput, error: loginPhoneError },
           { ref: loginPasswordInput, error: loginPasswordError },
@@ -493,7 +585,6 @@ export default {
       }
 
       if (!isValid) {
-        // ### الجزء الجديد 3: استدعاء دالة التمرير عند وجود خطأ ###
         scrollToFirstError([
           { ref: registerNameInput, error: registerNameError },
           { ref: registerPhoneInput, error: registerPhoneError },
@@ -509,9 +600,8 @@ export default {
       registerLoading.value = true;
       const result = await registerUser();
       if (result.success) {
-        setTimeout(redirectAfterAuth, 500);
+        setTimeout(redirectAfterAuth, 1500);
       } else {
-        // استدعاء دالة التمرير أيضاً عند وجود خطأ من الخادم
         scrollToFirstError([
           { ref: registerNameInput, error: registerNameError },
           { ref: registerPhoneInput, error: registerPhoneError },
@@ -535,7 +625,10 @@ export default {
     };
 
     const showForgotPassword = () => {
-      alert("سيتم توجيهك لصفحة استعادة كلمة المرور");
+      if (showNotification) {
+        showNotification("سيتم توجيهك لصفحة استعادة كلمة المرور", "info");
+      }
+      // يمكنك إضافة التوجيه لصفحة استعادة كلمة المرور هنا
     };
 
     const clearErrors = () => {
@@ -551,7 +644,7 @@ export default {
     };
 
     return {
-      // States
+      // الحالات
       activeForm,
       loginPhone,
       loginPassword,
@@ -576,15 +669,17 @@ export default {
       showRegisterPassword,
       showRegisterConfirmPassword,
 
-      // ### الجزء الجديد 4: إضافة المراجع إلى ما يتم إرجاعه ###
+      // المراجع
       loginPhoneInput,
       loginPasswordInput,
       registerNameInput,
       registerPhoneInput,
       registerPasswordInput,
       registerConfirmPasswordInput,
+      loginForm,
+      registerForm,
 
-      // Methods
+      // الطرق
       switchForm,
       goHome,
       showForgotPassword,
@@ -596,40 +691,54 @@ export default {
 </script>
 
 <style scoped>
-/* ### بداية التعديلات على التصميم ### */
-* {
-  box-sizing: border-box;
-  margin: 0;
-  padding: 0;
-}
-
-body {
-  font-family: "Cairo", sans-serif;
-  background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);
+.auth-container {
   min-height: 100vh;
+  background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);
   display: flex;
   align-items: center;
   justify-content: center;
+  position: relative;
   padding: 1rem;
-  margin: 0;
 }
 
-.auth-container {
-  background: white;
-  border-radius: 20px; /* تقليل استدارة الحواف */
-  box-shadow: 0 15px 50px rgba(0, 0, 0, 0.1); /* تعديل الظل */
-  overflow: hidden;
+.back-home-btn {
+  position: fixed !important;
+  top: 1rem;
+  right: 1rem;
+  z-index: 1000;
+  background: rgba(255, 255, 255, 0.9) !important;
+  backdrop-filter: blur(10px);
+  color: rgb(var(--v-theme-accent)) !important;
+  border: 1px solid rgba(173, 142, 53, 0.2);
+}
+
+.back-home-btn:hover {
+  background: rgba(173, 142, 53, 0.1) !important;
+  transform: scale(1.05);
+}
+
+.auth-card {
   width: 100%;
-  max-width: 420px; /* تقليل العرض الأقصى قليلاً */
-  position: relative;
-  margin: 0 auto;
+  max-width: 440px;
+  background: rgba(255, 255, 255, 0.95) !important;
+  backdrop-filter: blur(20px);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  animation: slideUp 0.6s ease-out;
+}
+
+@keyframes slideUp {
+  from {
+    opacity: 0;
+    transform: translateY(30px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 
 .auth-header {
   background: linear-gradient(135deg, #ad8e35 0%, #d4af37 100%);
-  color: white;
-  text-align: center;
-  padding: 2.5rem 1.75rem; /* تقليل الحشو */
   position: relative;
   overflow: hidden;
 }
@@ -646,7 +755,7 @@ body {
     rgba(255, 255, 255, 0.1) 0%,
     transparent 70%
   );
-  animation: shimmer 3s ease-in-out infinite;
+  animation: shimmer 4s ease-in-out infinite;
 }
 
 @keyframes shimmer {
@@ -659,192 +768,40 @@ body {
   }
 }
 
-.logo {
-  font-size: 2.2rem; /* تقليل حجم الخط */
-  font-weight: 700;
-  margin-bottom: 0.5rem;
+.header-content {
+  padding: 3rem 2rem;
+  text-align: center;
   position: relative;
   z-index: 2;
 }
 
-.subtitle {
-  font-size: 1rem; /* تقليل حجم الخط */
-  opacity: 0.9;
-  position: relative;
-  z-index: 2;
+.logo-section {
+  color: white;
+}
+
+.logo-text {
+  font-size: 2.5rem;
+  font-weight: 800;
+  margin-bottom: 0.5rem;
+  text-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
+  letter-spacing: 2px;
+}
+
+.subtitle-text {
+  font-size: 1.1rem;
+  opacity: 0.95;
+  font-weight: 500;
+  margin: 0;
 }
 
 .auth-body {
-  padding: 2.25rem 1.75rem; /* تقليل الحشو */
-}
-
-.form-group {
-  margin-bottom: 1.25rem; /* تقليل الهامش السفلي */
-  position: relative;
-}
-
-.form-label {
-  display: block;
-  margin-bottom: 0.5rem;
-  font-weight: 600;
-  color: #333;
-  font-size: 0.9rem; /* تعديل حجم الخط */
-}
-
-.form-input {
-  width: 100%;
-  padding: 0.8rem 1.2rem; /* تقليل الحشو الداخلي */
-  border: 2px solid #e9ecef;
-  border-radius: 10px; /* تقليل استدارة الحواف */
-  font-size: 1rem;
-  font-family: inherit;
-  transition: all 0.3s ease;
-  background: #f8f9fa;
-}
-
-.password-input-container {
-  position: relative;
-}
-
-.password-input {
-  padding-left: 3.5rem; /* تعديل الحشو ليتناسب مع الأيقونة */
-}
-
-.password-toggle {
-  position: absolute;
-  left: 0.5rem; /* تقريب الأيقونة من الحافة */
-  top: 50%;
-  transform: translateY(-50%);
-  background: none;
-  border: none;
-  cursor: pointer;
-  color: #666;
-  padding: 0.5rem;
-  border-radius: 50%;
-  transition: all 0.3s ease;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 2.25rem; /* حجم مناسب للأيقونة */
-  height: 2.25rem;
-}
-
-.password-toggle:hover {
-  background: rgba(173, 142, 53, 0.1);
-  color: #ad8e35;
-}
-
-.password-toggle:focus {
-  outline: none;
-  background: rgba(173, 142, 53, 0.15);
-}
-
-.password-toggle img {
-  width: 1.25rem; /* حجم ثابت للأيقونة */
-  height: auto;
-  display: block;
-}
-
-.form-input:focus {
-  outline: none;
-  border-color: #ad8e35;
-  background: white;
-  box-shadow: 0 0 0 4px rgba(173, 142, 53, 0.1);
-  transform: translateY(-2px);
-}
-
-.form-input.error {
-  border-color: #e74c3c;
-  background: #fff5f5;
-}
-
-.error-message {
-  color: #e74c3c;
-  font-size: 0.85rem;
-  margin-top: 0.5rem;
-  display: block;
-  animation: slideIn 0.3s ease-out;
-}
-
-.success-message {
-  background: #d4edda;
-  color: #155724;
-  padding: 1rem;
-  border-radius: 8px; /* تناسق مع باقي العناصر */
-  margin-bottom: 1rem;
-  border: 1px solid #c3e6cb;
-  display: block;
-  animation: slideIn 0.3s ease-out;
-}
-
-.redirect-message {
-  font-size: 0.9rem;
-  margin-top: 0.5rem;
-  opacity: 0.8;
-}
-
-@keyframes slideIn {
-  from {
-    opacity: 0;
-    transform: translateY(-10px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
-.checkbox-group {
-  display: flex;
-  align-items: center;
-  gap: 0.75rem;
-  margin: 1.25rem 0; /* تقليل الهامش */
-}
-
-.checkbox {
-  width: 20px;
-  height: 20px;
-  border: 2px solid #ddd;
-  border-radius: 6px;
-  position: relative;
-  cursor: pointer;
-  transition: all 0.3s ease;
-}
-
-.checkbox.checked {
-  background: linear-gradient(45deg, #ad8e35, #d4af37);
-  border-color: #ad8e35;
-}
-
-.checkbox.checked::after {
-  content: "✓";
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  transform: translate(-50%, -50%);
-  color: white;
-  font-weight: bold;
-  font-size: 0.85rem;
-}
-
-.checkbox-label {
-  font-size: 0.95rem;
-  color: #666;
-  cursor: pointer;
+  padding: 2.5rem 2rem !important;
 }
 
 .submit-btn {
-  width: 100%;
-  padding: 1rem; /* تقليل الحشو */
-  background: linear-gradient(45deg, #ad8e35, #d4af37);
-  color: white;
-  border: none;
-  border-radius: 10px; /* تقليل استدارة الحواف */
-  font-size: 1.1rem;
-  font-weight: 700;
-  font-family: inherit;
-  cursor: pointer;
-  transition: all 0.3s ease;
+  font-weight: 700 !important;
+  letter-spacing: 0.5px;
+  height: 56px !important;
   position: relative;
   overflow: hidden;
 }
@@ -862,101 +819,258 @@ body {
     rgba(255, 255, 255, 0.2),
     transparent
   );
-  transition: left 0.5s;
+  transition: left 0.6s;
 }
 
 .submit-btn:hover::before {
   left: 100%;
 }
 
-.submit-btn:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 10px 30px rgba(173, 142, 53, 0.3);
+/* تحسينات للحقول */
+:deep(.v-field) {
+  border-radius: 12px !important;
 }
 
-.submit-btn:active {
-  transform: translateY(0);
+:deep(.v-field--focused) {
+  box-shadow: 0 0 0 3px rgba(173, 142, 53, 0.1) !important;
 }
 
-.submit-btn:disabled {
-  opacity: 0.8;
-  pointer-events: none;
+:deep(.v-field--error) {
+  animation: shake 0.4s ease-in-out;
 }
 
-.forgot-password {
-  text-align: center;
-  margin-top: 1.25rem; /* تقليل الهامش */
+@keyframes shake {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+  25% {
+    transform: translateX(-5px);
+  }
+  75% {
+    transform: translateX(5px);
+  }
 }
 
-.forgot-password a {
-  color: #ad8e35;
-  text-decoration: none;
-  font-weight: 600;
-  transition: color 0.3s ease;
+/* تحسينات للرسائل */
+:deep(.v-alert) {
+  border-radius: 12px !important;
 }
 
-.forgot-password a:hover {
-  color: #8b7129;
-  text-decoration: underline;
-}
-
-.switch-form {
-  text-align: center;
-  margin-top: 1.5rem; /* تقليل الهامش */
-  padding-top: 1.5rem; /* تقليل الحشو */
-  border-top: 1px solid #eee;
-}
-
-.switch-form a {
-  color: #ad8e35;
-  text-decoration: none;
-  font-weight: 600;
-  transition: all 0.3s ease;
-  padding: 0.5rem 1rem;
-  border-radius: 10px;
-}
-
-.switch-form a:hover {
-  background: rgba(173, 142, 53, 0.1);
-  color: #8b7129;
-}
-
-.back-home {
-  position: absolute;
-  top: 1rem;
-  right: 1rem;
-  background: rgba(255, 255, 255, 0.2);
-  color: white;
-  border: none;
-  padding: 0.75rem;
-  border-radius: 50%;
-  cursor: pointer;
-  transition: all 0.3s ease;
-  font-size: 1.25rem;
-  z-index: 3;
-}
-
-.back-home:hover {
-  background: rgba(255, 255, 255, 0.3);
-  transform: scale(1.1);
-}
-
-@media (max-width: 480px) {
-  /* تعديل إضافي للشاشات الصغيرة جداً */
+/* تحسينات للشاشات الصغيرة */
+@media (max-width: 600px) {
   .auth-container {
-    margin: 0.5rem auto;
+    padding: 0.5rem;
+  }
+
+  .auth-card {
     max-width: 100%;
-    border-radius: 0;
+    margin: 0;
+    border-radius: 0 !important;
     min-height: 100vh;
   }
-  .auth-body {
-    padding: 2rem 1.25rem;
+
+  .header-content {
+    padding: 2rem 1.5rem;
   }
-  .back-home {
+
+  .logo-text {
+    font-size: 2rem;
+  }
+
+  .subtitle-text {
+    font-size: 1rem;
+  }
+
+  .auth-body {
+    padding: 2rem 1.5rem !important;
+  }
+
+  .back-home-btn {
     top: 0.75rem;
     right: 0.75rem;
   }
 }
 
-/* ### نهاية التعديلات على التصميم ### */
+@media (max-width: 400px) {
+  .auth-container {
+    padding: 0;
+  }
+
+  .header-content {
+    padding: 1.5rem 1rem;
+  }
+
+  .auth-body {
+    padding: 1.5rem 1rem !important;
+  }
+
+  .logo-text {
+    font-size: 1.8rem;
+  }
+}
+
+/* تحسينات للتحريك السلس */
+.auth-card {
+  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+/* تحسين ألوان Vuetify للموضوع */
+:deep(.v-theme--light) {
+  --v-theme-accent: 173, 142, 53;
+  --v-theme-accent-lighten-1: 212, 175, 55;
+}
+
+/* تخصيص ألوان الحقول */
+:deep(.v-field--variant-outlined.v-field--focused .v-field__outline) {
+  color: rgb(var(--v-theme-accent)) !important;
+  border-width: 2px !important;
+}
+
+:deep(.v-field--variant-outlined .v-field__outline) {
+  border-radius: 12px !important;
+}
+
+/* تحسين الأيقونات */
+:deep(.v-field__prepend-inner) {
+  color: rgb(var(--v-theme-accent)) !important;
+  opacity: 0.8;
+}
+
+:deep(.v-field__append-inner) {
+  color: rgb(var(--v-theme-accent)) !important;
+  opacity: 0.8;
+}
+
+/* تحسين الـ checkbox */
+:deep(.v-selection-control__wrapper) {
+  color: rgb(var(--v-theme-accent)) !important;
+}
+
+/* تحسين الفواصل */
+:deep(.v-divider) {
+  opacity: 0.12;
+  border-color: rgb(var(--v-theme-accent));
+}
+
+/* تحسين النصوص */
+.text-medium-emphasis {
+  color: rgba(0, 0, 0, 0.6) !important;
+}
+
+/* تأثيرات التركيز */
+:deep(.v-btn:focus-visible) {
+  box-shadow: 0 0 0 3px rgba(173, 142, 53, 0.2) !important;
+}
+
+/* تحسين مظهر التحميل */
+:deep(.v-progress-linear) {
+  border-radius: 4px;
+}
+
+/* تخصيص الرسائل التحذيرية */
+:deep(.v-alert--border-start) {
+  border-left-width: 4px !important;
+}
+
+/* تحسين المظهر العام للنماذج */
+:deep(.v-form) {
+  width: 100%;
+}
+
+/* إضافة تأثيرات hover للأزرار النصية */
+:deep(.v-btn--variant-text:hover) {
+  background-color: rgba(173, 142, 53, 0.08) !important;
+}
+
+/* تحسين مظهر الأزرار المعطلة */
+:deep(.v-btn--disabled) {
+  opacity: 0.6 !important;
+}
+
+/* تحسين التباعد في الشاشات الصغيرة جداً */
+@media (max-width: 360px) {
+  .header-content {
+    padding: 1.25rem 0.75rem;
+  }
+
+  .auth-body {
+    padding: 1.25rem 0.75rem !important;
+  }
+
+  .logo-text {
+    font-size: 1.6rem;
+  }
+
+  .subtitle-text {
+    font-size: 0.9rem;
+  }
+}
+
+/* تحسين الانتقالات */
+:deep(.v-btn) {
+  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1) !important;
+}
+
+:deep(.v-field) {
+  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1) !important;
+}
+
+/* تحسين مظهر الحقول عند التركيز */
+:deep(.v-field--focused) {
+  transform: translateY(-1px);
+}
+
+/* تحسين مظهر العناصر التفاعلية */
+:deep(.v-checkbox) {
+  transition: all 0.3s ease !important;
+}
+
+:deep(.v-checkbox:hover) {
+  transform: scale(1.02);
+}
+
+/* إضافة تأثيرات للأزرار المخصصة */
+:deep(.v-btn--size-large) {
+  min-height: 56px !important;
+}
+
+/* تحسين مظهر الحقول في حالة الخطأ */
+:deep(.v-field--error .v-field__outline) {
+  animation: errorPulse 0.5s ease-in-out;
+}
+
+@keyframes errorPulse {
+  0% {
+    border-color: #e74c3c;
+  }
+  50% {
+    border-color: #c0392b;
+  }
+  100% {
+    border-color: #e74c3c;
+  }
+}
+
+/* تحسين مظهر رسائل الخطأ */
+:deep(.v-messages__message) {
+  font-size: 0.875rem;
+  font-weight: 500;
+}
+
+/* تحسين الظلال */
+.auth-card {
+  box-shadow: 0 8px 40px rgba(0, 0, 0, 0.12), 0 4px 25px rgba(0, 0, 0, 0.08) !important;
+}
+
+/* تحسين التدرجات اللونية */
+.submit-btn {
+  background: linear-gradient(45deg, #ad8e35, #d4af37) !important;
+}
+
+.submit-btn:hover {
+  background: linear-gradient(45deg, #8b7129, #b8941f) !important;
+  transform: translateY(-2px);
+  box-shadow: 0 8px 25px rgba(173, 142, 53, 0.3) !important;
+}
 </style>

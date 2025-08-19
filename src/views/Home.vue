@@ -2,49 +2,158 @@
   <div>
     <HeroSection />
 
-    <div class="container">
-      <h2 class="section-title" id="products">المنتجات الأكثر تميزاً</h2>
+    <v-container fluid class="py-8">
+      <!-- توسيط المحتوى الرئيسي -->
+      <v-row justify="center">
+        <v-col cols="12" md="11" lg="10" xl="8">
+          <!-- العنوان الرئيسي -->
+          <v-row justify="center" class="mb-8">
+            <v-col cols="12" class="text-center">
+              <h2
+                class="display-1 font-weight-bold primary--text mb-4"
+                id="products"
+              >
+                المنتجات الأكثر تميزاً
+              </h2>
+              <v-divider
+                class="mx-auto accent"
+                :width="80"
+                :thickness="3"
+                color="accent"
+              ></v-divider>
+            </v-col>
+          </v-row>
 
-      <div class="loading-container" v-if="isLoading && currentPage === 1">
-        <div class="loading-spinner">
-          <div class="spinner"></div>
-        </div>
-        <p class="loading-text">جاري تحضير أفضل المنتجات لك...</p>
-      </div>
+          <!-- حالة التحميل -->
+          <v-row
+            v-if="isLoading && currentPage === 1"
+            justify="center"
+            class="my-12"
+          >
+            <v-col cols="12" class="text-center">
+              <v-progress-circular
+                indeterminate
+                color="accent"
+                size="60"
+                width="4"
+                class="mb-4"
+              ></v-progress-circular>
+              <p class="text-h6 grey--text text--darken-1">
+                جاري تحضير أفضل المنتجات لك...
+              </p>
+            </v-col>
+          </v-row>
 
-      <div class="error-message" v-if="showError">
-        <p>
-          عذرًا، حدث خطأ أثناء تحميل المنتجات. الرجاء المحاولة مرة أخرى لاحقًا.
-        </p>
-      </div>
+          <!-- رسالة الخطأ -->
+          <v-row v-if="showError" justify="center" class="my-8">
+            <v-col cols="12" md="8" lg="6">
+              <v-alert
+                type="error"
+                prominent
+                border="left"
+                elevation="2"
+                class="text-center"
+              >
+                <v-alert-title class="text-h6 mb-2">
+                  عذراً، حدث خطأ!
+                </v-alert-title>
+                عذرًا، حدث خطأ أثناء تحميل المنتجات. الرجاء المحاولة مرة أخرى
+                لاحقًا.
+              </v-alert>
+            </v-col>
+          </v-row>
 
-      <section class="products" v-show="!isLoading || currentPage > 1">
-        <ProductCard
-          v-for="product in products"
-          :key="product.id"
-          :product="product"
-          @view-details="goToProductDetails"
-          @add-to-cart="onAddToCart"
-        />
-      </section>
+          <!-- قائمة المنتجات -->
+          <v-row
+            v-show="!isLoading || currentPage > 1"
+            class="products-container"
+          >
+            <v-col
+              v-for="product in products"
+              :key="product.id"
+              cols="12"
+              sm="6"
+              md="4"
+              lg="3"
+              xl="3"
+              class="d-flex"
+            >
+              <ProductCard
+                :product="product"
+                @view-details="goToProductDetails"
+                @add-to-cart="onAddToCart"
+                class="flex-grow-1"
+              />
+            </v-col>
+          </v-row>
 
-      <div
-        class="load-more-container"
-        v-if="currentPage < totalPages && !showError"
-      >
-        <button
-          class="load-more-btn"
-          @click="loadMoreProducts"
-          :disabled="isLoading"
-        >
-          {{ isLoading ? "جاري التحضير..." : "المزيد من المنتجات" }}
-        </button>
-      </div>
-    </div>
+          <!-- زر تحميل المزيد -->
+          <v-row
+            v-if="currentPage < totalPages && !showError"
+            justify="center"
+            class="my-8"
+          >
+            <v-col cols="12" class="text-center">
+              <v-btn
+                @click="loadMoreProducts"
+                :loading="isLoading"
+                :disabled="isLoading"
+                color="accent"
+                size="large"
+                rounded="pill"
+                elevation="4"
+                class="px-8 py-3 text-h6 font-weight-bold"
+              >
+                <template v-slot:prepend>
+                  <v-icon>mdi-plus-circle</v-icon>
+                </template>
+                {{ isLoading ? "جاري التحضير..." : "المزيد من المنتجات" }}
+              </v-btn>
+            </v-col>
+          </v-row>
+        </v-col>
+      </v-row>
+    </v-container>
 
-    <div class="trust-section">
-      <!-- ... -->
-    </div>
+    <!-- قسم الثقة والأمان -->
+    <v-container fluid class="trust-section py-12">
+      <v-row justify="center">
+        <v-col cols="12" lg="10" xl="8">
+          <v-card elevation="8" rounded="xl" class="pa-8" color="white">
+            <v-row>
+              <v-col
+                v-for="(item, index) in trustItems"
+                :key="index"
+                cols="6"
+                sm="3"
+                class="text-center"
+              >
+                <v-hover v-slot="{ isHovering, props }">
+                  <div
+                    v-bind="props"
+                    class="trust-item pa-4 rounded-lg transition-all"
+                    :class="{ 'trust-item-hover': isHovering }"
+                  >
+                    <v-icon
+                      :icon="item.icon"
+                      size="48"
+                      color="accent"
+                      class="mb-3"
+                    ></v-icon>
+                    <h4 class="text-h6 font-weight-bold primary--text mb-2">
+                      {{ item.title }}
+                    </h4>
+                    <p class="text-body-2 grey--text text--darken-1">
+                      {{ item.description }}
+                    </p>
+                  </div>
+                </v-hover>
+              </v-col>
+            </v-row>
+          </v-card>
+        </v-col>
+      </v-row>
+    </v-container>
   </div>
 </template>
 
@@ -69,6 +178,28 @@ export default {
       products: [],
       showError: false,
       imageObserver: null,
+      trustItems: [
+        {
+          icon: "mdi-truck-fast",
+          title: "شحن سريع",
+          description: "توصيل خلال 2 - 5 أيام",
+        },
+        {
+          icon: "mdi-shield-check",
+          title: "ضمان الجودة",
+          description: "منتجات أصلية ومضمونة",
+        },
+        {
+          icon: "mdi-cash",
+          title: "دفع آمن",
+          description: "حماية كاملة للمدفوعات",
+        },
+        {
+          icon: "mdi-headset",
+          title: "دعم على مدار اليوم",
+          description: "خدمة عملاء متواصلة",
+        },
+      ],
     };
   },
   mounted() {
@@ -173,182 +304,83 @@ export default {
 </script>
 
 <style scoped>
-.container {
-  max-width: 1400px;
-  margin: 0 auto;
-  padding: 0 2rem;
+.products-container {
+  min-height: 400px;
 }
-.section-title {
-  text-align: center;
-  font-size: 2.5rem;
-  font-weight: 700;
-  color: #333;
-  margin-bottom: 3rem;
-  position: relative;
-}
-.section-title::after {
-  content: "";
-  position: absolute;
-  bottom: -10px;
-  left: 50%;
-  transform: translateX(-50%);
-  width: 80px;
-  height: 3px;
-  background: linear-gradient(45deg, #ad8e35, #d4af37);
-  border-radius: 2px;
-}
-.products {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
-  gap: 2rem;
-  margin-bottom: 3rem;
-}
-.loading-container {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  min-height: 300px;
-}
-.loading-spinner {
-  position: relative;
-  width: 50px;
-  height: 50px;
-  margin-bottom: 1.5rem;
-}
-.spinner {
-  width: 50px;
-  height: 50px;
-  border: 4px solid #f3f3f3;
-  border-top: 4px solid #ad8e35;
-  border-radius: 50%;
-  animation: spin 1s linear infinite;
-}
-@keyframes spin {
-  0% {
-    transform: rotate(0deg);
-  }
-  100% {
-    transform: rotate(360deg);
-  }
-}
-.loading-text {
-  font-size: 1.2rem;
-  color: #333;
-}
-.error-message {
-  text-align: center;
-  color: #e74c3c;
-  font-size: 1.5rem;
-  margin-top: 50px;
-  padding: 20px;
-  border: 1px solid #e74c3c;
-  background-color: rgba(231, 76, 60, 0.1);
-  border-radius: 10px;
-}
-.load-more-container {
-  text-align: center;
-  margin: 3rem 0;
-}
-.load-more-btn {
-  background: linear-gradient(45deg, #ad8e35, #d4af37);
-  color: white;
-  border: none;
-  padding: 1rem 2rem;
-  border-radius: 50px;
-  font-size: 1.1rem;
-  font-weight: 700;
-  cursor: pointer;
-  transition: all 0.3s ease;
-}
-.load-more-btn:hover {
-  transform: translateY(-3px);
-  box-shadow: 0 10px 30px rgba(173, 142, 53, 0.3);
-}
-.load-more-btn:disabled {
-  opacity: 0.6;
-  cursor: not-allowed;
-}
+
 .trust-section {
-  background: white;
-  margin: 4rem auto;
-  padding: 2rem;
-  border-radius: 20px;
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-  gap: 2rem;
-  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.1);
-  max-width: 1000px;
+  background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
 }
+
 .trust-item {
-  text-align: center;
-  color: #555;
-  padding: 1rem;
-  transition: transform 0.3s ease;
-}
-.trust-item:hover {
-  transform: translateY(-5px);
-}
-.trust-item .icon {
-  font-size: 3rem;
-  margin-bottom: 1rem;
-  display: block;
-}
-.trust-item h4 {
-  font-size: 1.1rem;
-  font-weight: 700;
-  color: #ad8e35;
-  margin-bottom: 0.5rem;
+  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  cursor: pointer;
 }
 
-@media (max-width: 992px) {
-  .section-title {
-    font-size: 2.2rem;
-    margin-bottom: 2.5rem;
-  }
-  .products {
-    gap: 1.5rem;
+.trust-item-hover {
+  transform: translateY(-8px);
+  box-shadow: 0 8px 25px rgba(0, 0, 0, 0.15);
+}
+
+/* تخصيص الألوان */
+.primary--text {
+  color: #333 !important;
+}
+
+.accent {
+  background: linear-gradient(45deg, #ad8e35, #d4af37) !important;
+}
+
+/* تحسينات للتجاوب */
+@media (max-width: 960px) {
+  .display-1 {
+    font-size: 2.2rem !important;
   }
 }
 
-@media (max-width: 768px) {
-  .section-title {
-    font-size: 2rem;
+@media (max-width: 600px) {
+  .display-1 {
+    font-size: 2rem !important;
   }
-  .container {
-    padding: 0 1.5rem;
-  }
-}
 
-@media (max-width: 576px) {
-  .section-title {
-    font-size: 1.8rem;
-    margin-bottom: 2rem;
+  .trust-item h4 {
+    font-size: 1rem !important;
   }
-  .container {
-    padding: 0 1rem;
-  }
-  .products {
-    grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
-    gap: 1.2rem;
-  }
-  .trust-section {
-    padding: 1.5rem;
-    gap: 1.5rem;
-  }
-  .trust-item .icon {
-    font-size: 2.5rem;
+
+  .trust-item p {
+    font-size: 0.8rem !important;
   }
 }
 
 @media (max-width: 400px) {
-  .section-title {
-    font-size: 1.6rem;
+  .display-1 {
+    font-size: 1.8rem !important;
   }
-  .products {
-    grid-template-columns: 1fr;
-    max-width: 320px;
-    margin: 0 auto;
-  }
+}
+
+/* تحسينات إضافية للـ RTL */
+[dir="rtl"] .v-btn__prepend {
+  margin-inline-end: 8px;
+  margin-inline-start: 0;
+}
+
+/* تحسين مظهر البطاقات */
+.v-card {
+  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.v-card:hover {
+  transform: translateY(-2px);
+}
+
+/* تحسين الأزرار */
+.v-btn {
+  text-transform: none !important;
+  letter-spacing: normal !important;
+}
+
+/* تحسين الـ divider */
+.v-divider {
+  border-radius: 2px;
 }
 </style>

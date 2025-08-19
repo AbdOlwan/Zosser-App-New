@@ -7,6 +7,7 @@ import Checkout from "@/views/Checkout.vue";
 import OrderConfirmation from "@/views/OrderConfirmation.vue";
 import WalletPage from "@/views/WalletPage.vue";
 import OrdersPage from "@/views/OrdersPage.vue";
+import TermsOfUse from "@/views/staticPages/TermsOfUse.vue";
 
 const routes = [
   {
@@ -24,6 +25,16 @@ const routes = [
     name: "product-details",
     component: ProductDetails,
     props: true,
+  },
+  {
+    path: "/TermsOfUse", // يمكنك اختيار أي مسار URL مناسب
+    name: "TermsOfUse",
+    component: TermsOfUse, // يوجه إلى نفس مكون الصفحة الرئيسية الذي يعرض المنتجات
+  },
+  {
+    path: "/products", // يمكنك اختيار أي مسار URL مناسب
+    name: "products",
+    component: Home, // يوجه إلى نفس مكون الصفحة الرئيسية الذي يعرض المنتجات
   },
   {
     path: "/checkout/:productId", // تعديل: الآن نمرر معرف المنتج
