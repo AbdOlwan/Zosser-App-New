@@ -68,12 +68,24 @@
 
       <v-spacer></v-spacer>
 
-      <div class="price-section d-flex align-baseline ga-2 justify-end">
-        <span class="currency text-body-2 text-accent">جنيه</span>
+      <div class="mt-2">
+        <div class="price-section d-flex align-baseline ga-2 justify-end">
+          <span class="currency text-body-2 text-accent">جنيه</span>
 
-        <span class="current-price text-h6 font-weight-black text-accent">
-          {{ formatPrice(Math.round(product.price)) }}
-        </span>
+          <span class="current-price text-h6 font-weight-black text-accent">
+            {{ formatPrice(Math.round(product.price)) }}
+          </span>
+        </div>
+        <div
+          v-if="product.cashbackAmount && product.cashbackAmount > 0"
+          class="text-right text-caption mt-1"
+          style="min-height: 18px"
+        >
+          <span class="text-success font-weight-bold">
+            كاش باك يصل حتي {{ formatPrice(product.cashbackAmount) }} جنيه يضاف
+            لمحفظتك
+          </span>
+        </div>
       </div>
     </div>
 
